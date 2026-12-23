@@ -4,7 +4,7 @@
 
 > Small daily habits, right on time. A recurring habit reminder for Android phones and Xiaomi wearables.
 
-[中文说明](README.md) · [Download latest release](https://github.com/Banoni1/tiktik/releases/latest)
+[中文说明](README.md) · [Download latest release](https://github.com/Janlynzeng/tiktik/releases/latest)
 
 Current version: **Phone 0.5.36** / **Band 0.4.371**
 
@@ -37,7 +37,7 @@ tiktik is a daily habit reminder: configure habits and reminder times on your An
 
 ## Download & Install
 
-Download from **[Releases](https://github.com/Banoni1/tiktik/releases/latest)**:
+Download from **[Releases](https://github.com/Janlynzeng/tiktik/releases/latest)**:
 
 | File | Description |
 | --- | --- |

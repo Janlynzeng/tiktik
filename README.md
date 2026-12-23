@@ -4,7 +4,7 @@
 
 > 每天的小习惯，到点提醒你。手机 + 小米穿戴设备的每日习惯提醒工具。
 
-[English README](README.en.md) · [下载最新版本](https://github.com/Banoni1/tiktik/releases/latest)
+[English README](README.en.md) · [下载最新版本](https://github.com/Janlynzeng/tiktik/releases/latest)
 
 当前版本：**手机 0.5.36** / **手环 0.4.371**
 
@@ -37,7 +37,7 @@ tiktik 是一个「每日习惯提醒」小工具：在手机上配置习惯和�
 
 ## 下载与安装
 
-到 **[Releases](https://github.com/Banoni1/tiktik/releases/latest)** 下载：
+到 **[Releases](https://github.com/Janlynzeng/tiktik/releases/latest)** 下载：
 
 | 文件 | 说明 |
 | --- | --- |
