@@ -1,0 +1,1679 @@
+<template>
+  <div class="page">
+    <!-- 标题放在屏幕顶部中间的安全区：左上角在屏幕圆角外，
+         放在那里只会露出半个字（0.4.272）。 -->
+    <div class="top">
+      <text class="title">{{logMode ? '最近消息' : '设置'}}</text>
+    </div>
+
+    <!-- 0.4.292：视觉层级重排。连接状态是首屏焦点（唯一带颜色的元素
+         是那一颗状态点），配置和消息收进一张卡，按钮紧贴卡片下方。
+         0.4.296：状态拆成两行——「手机应用」走 ping/pong 应用层判定，
+         「蓝牙通道」走 getReadyState / onopen / onclose 传输层判定。
+         两个状态同字号、都靠左，避免左右分组看起来像两件无关的事。 -->
+    <div class="main" if="{{!logMode}}">
+      <!-- 0.4.301：图标贴最左，文案合并成「应用已连接 / 蓝牙未连接」。
+           圆点（10px）和蓝牙图标（16px）都放在 16px 容器里居中，两行
+           图标左对齐、文字起点一致。状态值仍来自 appState / linkState。 -->
+      <div class="status-list">
+        <div class="status-line">
+          <div class="status-icon"><div class="dot {{appConnected ? 'dot-on' : 'dot-off'}}"></div></div>
+          <text class="status-text">应用{{appState}}</text>
+        </div>
+        <div class="status-line status-line-second">
+          <div class="status-icon">
+            <!-- 两枚不同路径的图分别代表蓝/白，固件按路径缓存，不能靠
+                 同名换内容切色。 -->
+            <image class="bt-icon" if="{{linkConnected}}" src="/common/bt-16-blue.png"></image>
+            <image class="bt-icon" if="{{!linkConnected}}" src="/common/bt-16-white.png"></image>
+          </div>
+          <text class="status-text">蓝牙{{linkState}}</text>
+        </div>
+      </div>
+
+      <!-- 0.4.297：配置卡收成一行自检信息。原来拿 habits[0] 的名字当
+           卡片标题、再配它的时刻和稍后间隔，既冗余（手机才是真相源）
+           又容易被误读成「配置名」。
+           0.4.299：习惯数也去掉，改成「配置 #版本 · 送达时间」；时间用
+           相对文案，一眼判断是不是最新一份。 -->
+      <div class="card">
+        <div class="cfg-line" if="{{hasConfig}}">
+          <text class="cfg-ver">配置 #{{configVersion}}</text>
+          <text class="cfg-sep" if="{{configAgo}}">·</text>
+          <text class="cfg-ago" if="{{configAgo}}">{{configAgo}}</text>
+        </div>
+        <text class="meta" if="{{!hasConfig}}">尚未收到配置</text>
+        <text class="dim" if="{{!hasConfig}}">在手机端点「发送配置到手环」</text>
+
+        <div class="sep"></div>
+
+        <!-- 0.4.300：消息区拆成上下两栏，「最近消息」「上次错误」同级
+             （18px 加粗白），正文统一灰阶 #8C8C8C；两栏之间一条同款
+             1px 分隔线。没有错误时下半栏整段不渲染。整个区块仍可点进
+             消息详情。 -->
+        <div class="msg-block" onclick="openLog">
+          <div class="msg-head">
+            <text class="msg-label">最近消息</text>
+            <div class="grow"></div>
+            <text class="chev">›</text>
+          </div>
+          <text class="msg">{{lastMessage}}</text>
+          <div class="inner-sep" if="{{lastError}}"></div>
+          <text class="err-label" if="{{lastError}}">上次错误</text>
+          <text class="err" if="{{lastError}}">{{lastError}}</text>
+        </div>
+      </div>
+
+      <input class="btn" type="button" value="同步配置" onclick="requestConfig" />
+
+      <!-- 0.4.296：版本号从顶部右侧移到底部居中，位置对应色带文案。 -->
+      <div class="spacer"></div>
+      <div class="bottom-ver"><text class="bottom-ver-text">{{bandVersion}}</text></div>
+    </div>
+
+    <!-- 0.4.276：消息详情直接长在设置页里（独立 pages/log 在这版固件上
+         永远只渲染静态标题）。正文是一条三页高的轨道：拖动时跟着手指走，
+         松手吸附到整页；右侧是仿习惯库的进度滑块。
+         只用静态 text —— list / swiper / for 在这页都不可靠。 -->
+    <div class="log-row" if="{{logMode}}">
+      <div class="log-viewport" ontouchstart="logTouchStart" ontouchmove="logTouchMove" ontouchend="logTouchEnd" ontouchcancel="logTouchCancel">
+        <div class="log-track {{logDragging ? 'dragging' : ''}} {{logJumping ? 'jumping' : ''}}" style="transform: {{logTransform}};">
+          <text class="log-line">{{logLine0}}</text>
+          <text class="log-line">{{logLine1}}</text>
+          <text class="log-line">{{logLine2}}</text>
+          <text class="log-line">{{logLine3}}</text>
+          <text class="log-line">{{logLine4}}</text>
+          <text class="log-line">{{logLine5}}</text>
+          <text class="log-line">{{logLine6}}</text>
+          <text class="log-line">{{logLine7}}</text>
+          <text class="log-line">{{logLine8}}</text>
+          <text class="log-line">{{logLine9}}</text>
+          <text class="log-line">{{logLine10}}</text>
+          <text class="log-line">{{logLine11}}</text>
+          <text class="log-line">{{logLine12}}</text>
+          <text class="log-line">{{logLine13}}</text>
+          <text class="log-line">{{logLine14}}</text>
+          <text class="log-line">{{logLine15}}</text>
+          <text class="log-line">{{logLine16}}</text>
+          <text class="log-line">{{logLine17}}</text>
+          <text class="log-line">{{logLine18}}</text>
+          <text class="log-line">{{logLine19}}</text>
+          <text class="log-line">{{logLine20}}</text>
+          <text class="log-line">{{logLine21}}</text>
+          <text class="log-line">{{logLine22}}</text>
+          <text class="log-line">{{logLine23}}</text>
+          <text class="log-line">{{logLine24}}</text>
+          <text class="log-line">{{logLine25}}</text>
+          <text class="log-line">{{logLine26}}</text>
+          <text class="log-line">{{logLine27}}</text>
+          <text class="log-line">{{logLine28}}</text>
+          <text class="log-line">{{logLine29}}</text>
+          <text class="log-line">{{logLine30}}</text>
+          <text class="log-line">{{logLine31}}</text>
+          <text class="log-line">{{logLine32}}</text>
+          <text class="log-line">{{logLine33}}</text>
+          <text class="log-line">{{logLine34}}</text>
+          <text class="log-line">{{logLine35}}</text>
+          <text class="log-line">{{logLine36}}</text>
+          <text class="log-line">{{logLine37}}</text>
+          <text class="log-line">{{logLine38}}</text>
+          <text class="log-line">{{logLine39}}</text>
+          <text class="log-line">{{logLine40}}</text>
+          <text class="log-line">{{logLine41}}</text>
+          <text class="log-line">{{logLine42}}</text>
+          <text class="log-line">{{logLine43}}</text>
+          <text class="log-line">{{logLine44}}</text>
+          <text class="log-line">{{logLine45}}</text>
+          <text class="log-line">{{logLine46}}</text>
+          <text class="log-line">{{logLine47}}</text>
+        </div>
+      </div>
+      <div class="log-bar" style="opacity: {{logBarOpacity}};">
+        <div class="log-thumb" style="transform: {{logBarTransform}};"></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import storage from '@system.storage'
+import interconnect from '@system.interconnect'
+import store from '../../common/store.js'
+import BAND_VERSION from '../../common/version.js'
+
+const CONFIG_KEY = 'tickoff_synced_config'
+// 和表盘共用的应用级在场能力位：手机配置里带 appPresence: 1 时置 1。
+const APP_PRESENCE_KEY = 'tickoff_app_presence'
+// 0.4.346：和提醒页共用的已应用配置指纹/版本/送达时刻。设置页发 hello
+// 时带上它们，手机端对账一致只回 config_current，不再每次进设置页都
+// 整包重发并让手环花 1–3 秒应用。
+const APPLIED_TAG_KEY = 'tickoff_applied_tag'
+const APPLIED_VERSION_KEY = 'tickoff_applied_version'
+const APPLIED_SENT_AT_KEY = 'tickoff_applied_sent_at'
+// 0.4.346：设置页保存整包配置后更新修订号，提醒页返回时据此决定是否
+// 重读习惯存储。
+const SETTINGS_HABITS_REV_KEY = 'tickoff_settings_habits_rev'
+// 状态查询超时：这个固件的 getReadyState 偶尔既不回调 success 也不回调
+// fail（focus 页踩过），超时按未连接处理。
+const LINK_PROBE_TIMEOUT_MS = 1200
+// 单次 ping 等 pong 的超时；超时后同一次探测内补发一次。
+const APP_PROBE_TIMEOUT_MS = 2000
+
+// 消息详情：一行能放下的显示宽度（半角算 1、中文/全角算 2）。消息是
+// 没有空格的 JSON，手动折行；一页 16 行 × 24px = 384px。
+const LOG_LINE_UNITS = 21
+const LOG_ROWS = 16
+const LOG_ROW_H = 24
+// 轨道上下各多留一页（48 行 = 1152px），跟手拖动时才总有真实内容。
+const LOG_WINDOW_ROWS = LOG_ROWS * 3
+// 视口上方预留的行数：窗口以当前阅读位置为中心，上下都有余量。
+const LOG_WINDOW_LEAD = LOG_ROWS
+// 右侧进度条：轨道 64、滑块 12、行程 52（与习惯库一致）。
+const LOG_BAR_TRACK_H = 64
+const LOG_BAR_THUMB_H = 12
+const LOG_BAR_TRAVEL = LOG_BAR_TRACK_H - LOG_BAR_THUMB_H
+const LOG_BAR_HIDE_MS = 1500
+// 换窗口那一帧用 0ms 过渡，随后这个时长内保持，下一帧再还原。
+const LOG_JUMP_MS = 60
+const LOG_BAR_TRANSFORM_ZERO = '{"translateY":"0px"}'
+const LOG_TRANSFORM_ZERO = '{"translateX":"0px","translateY":"0px"}'
+
+// 0.4.298：配置版本号只显示四位。手机端的 config_version 仍然单调递增，
+// 比较逻辑（ack 对账）用的是原值，取模只发生在这里的展示层。
+// 1..9999 原样显示；从 10000 起在 1000..9999 内循环。
+function displayConfigVersion(version) {
+  const v = typeof version === 'number' ? version : 0
+  if (v <= 0) return 0
+  if (v <= 9999) return v
+  return ((v - 10000) % 9000) + 1000
+}
+
+// 0.4.299：配置送达时间，相对文案。时间取手机下发配置里的 sentAt（发出
+// 时刻），原始 msg 整条缓存在 CONFIG_KEY 里，回读时算出来还是同一个值。
+// 宽度按最坏情况定：4 位版本号 + 「昨天 09:12」约 163px，卡片内容区
+// 168px；末尾再加「送达」两字会溢出 22px，所以文案不带它。
+function formatConfigAge(sentAt) {
+  const ms = typeof sentAt === 'number' ? sentAt : 0
+  if (ms <= 0) return ''
+  const nowMs = new Date().getTime()
+  // 手机时钟快于手环时不给「负几分钟」，按刚送达处理。
+  if (ms > nowMs) return '刚刚'
+  const diff = nowMs - ms
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
+  const now = new Date()
+  const then = new Date(ms)
+  if (store.dateKey(now) === store.dateKey(then)) {
+    return Math.floor(diff / 3600000) + ' 小时前'
+  }
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  if (store.dateKey(yesterday) === store.dateKey(then)) {
+    return '昨天 ' + store.formatTime(then.getHours(), then.getMinutes())
+  }
+  return store.pad2(then.getMonth() + 1) + '-' + store.pad2(then.getDate())
+}
+
+function charUnits(ch) {
+  const code = ch.charCodeAt(0)
+  return code >= 0x20 && code <= 0x7e ? 1 : 2
+}
+
+function wrapText(text) {
+  const out = []
+  const raw = text == null ? '' : String(text)
+  const paragraphs = raw.split('\n')
+  for (let p = 0; p < paragraphs.length; p++) {
+    const para = paragraphs[p]
+    if (para === '') {
+      out.push('')
+      continue
+    }
+    let line = ''
+    let units = 0
+    for (let i = 0; i < para.length; i++) {
+      const ch = para.charAt(i)
+      const w = charUnits(ch)
+      if (units + w > LOG_LINE_UNITS && line !== '') {
+        out.push(line)
+        line = ''
+        units = 0
+      }
+      line += ch
+      units += w
+    }
+    if (line !== '') out.push(line)
+  }
+  return out
+}
+
+export default {
+  private: {
+    bandVersion: BAND_VERSION,
+    // 0.4.296：连接状态拆成两层。
+    // - 应用层：进入设置页发 ping、等 pong（和表盘同一套判定），
+    //   收到 pong 或任何手机下发消息才算「手机应用已连接」。
+    // - 传输层：getReadyState / onopen / onclose，只说明蓝牙通道通不通。
+    appState: '检查中…',
+    linkState: '检查中…',
+    appConnected: false,
+    linkConnected: false,
+    // 手机配置带 appPresence: 1 才启用应用级判定；旧 APK 没有这个能力位，
+    // 退回「通道通即已连接」的旧逻辑。
+    appPresenceSupported: false,
+    appProbeToken: 0,
+    appProbeInFlight: false,
+    appProbeRetryUsed: false,
+    appProbeTimerId: null,
+    linkProbeToken: 0,
+    linkProbeInFlight: false,
+    linkProbeTimerId: null,
+    pageShown: false,
+    lastMessage: '无',
+    hasConfig: false,
+    configVersion: 0,
+    // 0.4.299：送达时间文案（「刚刚」「11 分钟前」「昨天 09:12」「11-26」）。
+    configAgo: '',
+    lastError: '',
+    flushing: false,
+    openedAt: 0,
+    connect: null,
+    // 0.4.276：消息详情视图（设置页里的第二个模式）。
+    logMode: false,
+    logLine0: '', logLine1: '', logLine2: '', logLine3: '',
+    logLine4: '', logLine5: '', logLine6: '', logLine7: '',
+    logLine8: '', logLine9: '', logLine10: '', logLine11: '',
+    logLine12: '', logLine13: '', logLine14: '', logLine15: '',
+    logLine16: '', logLine17: '', logLine18: '', logLine19: '',
+    logLine20: '', logLine21: '', logLine22: '', logLine23: '',
+    logLine24: '', logLine25: '', logLine26: '', logLine27: '',
+    logLine28: '', logLine29: '', logLine30: '', logLine31: '',
+    logLine32: '', logLine33: '', logLine34: '', logLine35: '',
+    logLine36: '', logLine37: '', logLine38: '', logLine39: '',
+    logLine40: '', logLine41: '', logLine42: '', logLine43: '',
+    logLine44: '', logLine45: '', logLine46: '', logLine47: '',
+    logScroll: 0,
+    logScrollStart: 0,
+    logWindowStart: 0,
+    logOffset: 0,
+    logLastY: null,
+    logTransform: LOG_TRANSFORM_ZERO,
+    logDragging: false,
+    logJumping: false,
+    logTouchStartX: null,
+    logTouchStartY: null,
+    logBarOpacity: 0,
+    logBarTransform: LOG_BAR_TRANSFORM_ZERO,
+    logBarTimerId: null,
+    logJumpTimerId: null,
+    fullMessage: '',
+    fullError: '',
+    traceList: []
+  },
+
+  onInit() {
+    this.openedAt = new Date().getTime()
+    this.lastFocusPushAt = 0
+    this.settingsApplyToken = 0
+    // 0.4.346：已应用配置摘要和修订号状态（不参与模板渲染，放实例字段）。
+    this.appliedTag = ''
+    this.appliedVersion = 0
+    this.appliedSentAt = 0
+    this.appliedStateLoaded = false
+    this.appliedStateLoading = false
+    this.appliedWaiters = []
+    this.habitsSaveSeq = 0
+    this.destroyed = false
+    // 0.4.347：设置页收到整包配置时会调用 store.saveHabits 合并本地完成/
+    // 跳过记录；本页的 store 模块缓存必须先读入存储里的习惯，否则合并
+    // 等于空合并，手环离线完成的记录会被手机下发的旧状态覆盖。
+    this.habitsReady = false
+    this.pendingHabitSaves = []
+    const flushHabitSaves = () => {
+      this.habitsReady = true
+      const queued = this.pendingHabitSaves || []
+      this.pendingHabitSaves = []
+      for (let i = 0; i < queued.length; i++) {
+        store.saveHabits(queued[i], (ok) => {
+          if (ok !== false) this.bumpHabitsRev()
+        })
+      }
+    }
+    try {
+      store.reloadHabits(flushHabitSaves)
+    } catch (e) {
+      flushHabitSaves()
+    }
+    // 0.4.347：提前把存储里的设置读进本页缓存，整包配置到达时
+    // mergeSyncedSettings 才能基于最新设置合并，而不是从默认值开始。
+    try {
+      store.loadSettings(function () {})
+    } catch (e) {}
+    this.loadAppliedConfigState()
+    this.loadAppPresenceState()
+    try {
+      this.connect = interconnect.instance()
+    } catch (e) {
+      this.appState = '连接不可用'
+      this.linkState = '连接不可用'
+      this.appConnected = false
+      this.linkConnected = false
+      return
+    }
+
+    // 0.4.361 B-24：保存本页绑定的事件处理函数，onDestroy 只清理仍是
+    // 自己绑定的回调，不覆盖之后表盘页重新绑定到同一 interconnect 的监听。
+    this._onOpen = () => {
+      this.setLink(true)
+      this.sendHello()
+      this.flushEvents()
+      // 应用层要等 pong；旧 APK 没有能力位时 setLink 已经按通道
+      // 可用把应用层一并标成已连接。
+      if (this.appPresenceSupported) this.probeApp()
+    }
+    this._onClose = (data) => {
+      this.setLink(false)
+      this.rememberMessage('连接断开' + (data && data.code ? ' code=' + data.code : ''))
+    }
+    this._onError = (data) => {
+      this.setLink(false)
+      this.rememberMessage((data && data.data ? data.data : '未知错误') +
+        (data && data.code ? ' (' + data.code + ')' : ''))
+    }
+    this._onMessage = (data) => {
+      this.onMessage(data)
+    }
+    this.connect.onopen = this._onOpen
+    this.connect.onclose = this._onClose
+    this.connect.onerror = this._onError
+    this.connect.onmessage = this._onMessage
+
+    this.loadCachedConfig()
+    this.loadLastMessage()
+    this.loadLastError()
+    this.loadFocusTrace()
+  },
+
+  onShow() {
+    this.pageShown = true
+    this.checkConnection()
+    this.loadFocusTrace()
+  },
+
+  onHide() {
+    this.pageShown = false
+    this.invalidateLinkProbe()
+    this.settleAppProbe()
+  },
+
+  // 右滑返回分级：消息详情 → 设置页；设置页 → 表盘（交给系统）。
+  onBackPress() {
+    if (this.logMode) {
+      this.closeLog()
+      return true
+    }
+    return false
+  },
+
+  onDestroy() {
+    this.destroyed = true
+    this.clearLogTimers()
+    this.invalidateLinkProbe()
+    this.settleAppProbe()
+    if (!this.connect) return
+    try {
+      if (this.connect.onmessage === this._onMessage) this.connect.onmessage = () => {}
+      if (this.connect.onopen === this._onOpen) this.connect.onopen = () => {}
+      if (this.connect.onclose === this._onClose) this.connect.onclose = () => {}
+      if (this.connect.onerror === this._onError) this.connect.onerror = () => {}
+    } catch (e) {}
+  },
+
+  // ===== 0.4.296：两层连接判定 =====
+  // 进入设置页先查通道（getReadyState，带超时），通道通再发 ping 等 pong。
+  // 只有 pong / 任何手机下发消息才算应用可达；旧 APK 没有 appPresence
+  // 能力位时退回「通道通即已连接」，和表盘保持一致。
+  checkConnection() {
+    if (!this.connect) {
+      this.setLink(false)
+      this.setApp(false)
+      return
+    }
+    this.probeLinkState((status) => {
+      if (status === 1) {
+        this.setLink(true)
+        this.sendHello()
+        this.flushEvents()
+        this.probeApp()
+      } else {
+        this.setLink(false)
+        this.setApp(false)
+        this.settleAppProbe()
+      }
+    })
+  },
+
+  // 带超时的通道状态查询。同一时间只允许一个在途；迟到的回调按 token 丢弃。
+  probeLinkState(onStatus) {
+    if (!this.connect) {
+      onStatus(2)
+      return
+    }
+    if (this.linkProbeInFlight) return
+    this.linkProbeInFlight = true
+    this.linkProbeToken += 1
+    const token = this.linkProbeToken
+    let settled = false
+    const finish = (status) => {
+      if (settled) return
+      settled = true
+      if (this.linkProbeToken !== token) return
+      this.linkProbeInFlight = false
+      if (this.linkProbeTimerId) {
+        clearTimeout(this.linkProbeTimerId)
+        this.linkProbeTimerId = null
+      }
+      onStatus(status)
+    }
+    // 先挂超时再查询：固件同步回调或不回调，结果都一致。
+    this.linkProbeTimerId = setTimeout(() => {
+      this.linkProbeTimerId = null
+      finish(2)
+    }, LINK_PROBE_TIMEOUT_MS)
+    try {
+      this.connect.getReadyState({
+        success: (data) => {
+          finish(data && data.status === 1 ? 1 : 2)
+        },
+        fail: () => {
+          finish(2)
+        }
+      })
+    } catch (e) {
+      finish(2)
+    }
+  },
+
+  invalidateLinkProbe() {
+    this.linkProbeToken += 1
+    this.linkProbeInFlight = false
+    if (this.linkProbeTimerId) {
+      clearTimeout(this.linkProbeTimerId)
+      this.linkProbeTimerId = null
+    }
+  },
+
+  // 应用级探测：发 ping、等 pong，超时补发一次。旧 APK 直接看通道状态。
+  probeApp() {
+    if (!this.appPresenceSupported) {
+      this.setApp(this.linkConnected)
+      return
+    }
+    if (this.appProbeInFlight) return
+    if (!this.connect) {
+      this.setApp(false)
+      return
+    }
+    if (!this.appConnected && this.appState !== '检查中…') {
+      this.appState = '检查中…'
+    }
+    this.appProbeToken += 1
+    this.appProbeRetryUsed = false
+    this.sendAppPing(this.appProbeToken)
+  },
+
+  sendAppPing(token) {
+    if (token !== this.appProbeToken) return
+    if (this.appProbeTimerId) {
+      clearTimeout(this.appProbeTimerId)
+      this.appProbeTimerId = null
+    }
+    this.appProbeInFlight = true
+    this.appProbeTimerId = setTimeout(() => {
+      this.appProbeTimerId = null
+      this.onAppProbeTimeout(token)
+    }, APP_PROBE_TIMEOUT_MS)
+    const sent = this.send({
+      type: 'ping',
+      app: 'tickoff-band',
+      band: BAND_VERSION
+    })
+    if (!sent) {
+      // 连 connect 都没有：不可能收到 pong。
+      this.settleAppProbe()
+      this.setApp(false)
+    }
+  },
+
+  onAppProbeTimeout(token) {
+    if (token !== this.appProbeToken || !this.appProbeInFlight) return
+    if (!this.appProbeRetryUsed) {
+      this.appProbeRetryUsed = true
+      this.sendAppPing(token)
+      return
+    }
+    this.appProbeInFlight = false
+    this.setApp(false)
+  },
+
+  // 结束一次在途探测并作废旧令牌。收到手机消息、通道断开、页面隐藏都调用。
+  settleAppProbe() {
+    this.appProbeToken += 1
+    this.appProbeInFlight = false
+    this.appProbeRetryUsed = false
+    if (this.appProbeTimerId) {
+      clearTimeout(this.appProbeTimerId)
+      this.appProbeTimerId = null
+    }
+  },
+
+  // 收到手机下发的任何消息（pong / config / ack）都证明后台服务活着。
+  // 消息真的到了，也顺带说明通道是通的：比 getReadyState 超时更可信。
+  markAppSeen() {
+    this.settleAppProbe()
+    this.setLink(true)
+    this.setApp(true)
+  },
+
+  setLink(value) {
+    const state = value ? '已连接' : '未连接'
+    if (this.linkConnected !== value) this.linkConnected = value
+    if (this.linkState !== state) this.linkState = state
+    if (!value) {
+      this.setApp(false)
+      this.settleAppProbe()
+    } else if (!this.appPresenceSupported) {
+      this.setApp(true)
+    }
+  },
+
+  setApp(value) {
+    const state = value ? '已连接' : '未连接'
+    if (this.appConnected !== value) this.appConnected = value
+    if (this.appState !== state) this.appState = state
+  },
+
+  // 读取和表盘共用的能力位。
+  loadAppPresenceState() {
+    try {
+      storage.get({
+        key: APP_PRESENCE_KEY,
+        success: (value) => {
+          if (value === '1') this.enableAppPresence()
+        }
+      })
+    } catch (e) {}
+  },
+
+  enableAppPresence() {
+    if (this.appPresenceSupported) return
+    this.appPresenceSupported = true
+    try {
+      storage.set({
+        key: APP_PRESENCE_KEY,
+        value: '1'
+      })
+    } catch (e) {}
+    // 能力位可能在 onShow 之后才异步读回：如果先用旧逻辑显示了
+    // 「通道通即已连接」，这里再走一次完整判定纠正。
+    if (this.pageShown) this.checkConnection()
+  },
+
+  // 0.4.346：读取/缓存已应用配置摘要（和提醒页共用同一组存储键）。
+  loadAppliedConfigState(cb) {
+    if (this.appliedStateLoaded) {
+      if (cb) cb()
+      return
+    }
+    if (cb) this.appliedWaiters.push(cb)
+    if (this.appliedStateLoading) return
+    this.appliedStateLoading = true
+    let finished = false
+    const finish = () => {
+      if (finished) return
+      finished = true
+      this.appliedStateLoading = false
+      this.appliedStateLoaded = true
+      this.applyAppliedSummary()
+      const waiters = this.appliedWaiters || []
+      this.appliedWaiters = []
+      for (let i = 0; i < waiters.length; i++) {
+        try { waiters[i]() } catch (e) {}
+      }
+    }
+    try {
+      storage.get({
+        key: APPLIED_TAG_KEY,
+        success: (tag) => {
+          this.appliedTag = tag || ''
+          try {
+            storage.get({
+              key: APPLIED_VERSION_KEY,
+              success: (version) => {
+                this.appliedVersion = parseInt(version, 10) || 0
+                try {
+                  storage.get({
+                    key: APPLIED_SENT_AT_KEY,
+                    success: (sentAt) => {
+                      this.appliedSentAt = parseInt(sentAt, 10) || 0
+                      finish()
+                    },
+                    fail: finish
+                  })
+                } catch (e) {
+                  finish()
+                }
+              },
+              fail: finish
+            })
+          } catch (e) {
+            finish()
+          }
+        },
+        fail: finish
+      })
+    } catch (e) {
+      finish()
+    }
+  },
+
+  applyAppliedSummary() {
+    if (this.appliedTag || this.appliedVersion > 0) {
+      this.hasConfig = true
+      if (this.appliedVersion > 0) {
+        this.configVersion = displayConfigVersion(this.appliedVersion)
+      }
+      if (this.appliedSentAt > 0) {
+        this.configAgo = formatConfigAge(this.appliedSentAt)
+      }
+    }
+  },
+
+  persistAppliedSummary(includeSentAt) {
+    try {
+      storage.set({
+        key: APPLIED_TAG_KEY,
+        value: this.appliedTag || ''
+      })
+    } catch (e) {}
+    try {
+      storage.set({
+        key: APPLIED_VERSION_KEY,
+        value: String(this.appliedVersion || 0)
+      })
+    } catch (e) {}
+    if (includeSentAt) {
+      try {
+        storage.set({
+          key: APPLIED_SENT_AT_KEY,
+          value: String(this.appliedSentAt || 0)
+        })
+      } catch (e) {}
+    }
+  },
+
+  // 0.4.346：hello 带上已应用配置指纹，手机端内容一致时只回 config_current，
+  // 不再每次进入设置页都整包重发。等待摘要读回再发，避免读到空指纹。
+  sendHello() {
+    this.loadAppliedConfigState(() => {
+      if (this.destroyed) return
+      this.send({
+        type: 'hello',
+        app: 'tickoff-band',
+        version: 1,
+        band: BAND_VERSION,
+        appliedTag: this.appliedTag || '',
+        appliedVersion: this.appliedVersion || 0
+      })
+    })
+  },
+
+  requestConfig() {
+    this.send({ type: 'request_config', app: 'tickoff-band' })
+    this.rememberMessage('已向手机请求配置')
+  },
+
+  flushEvents() {
+    if (!this.connect || this.flushing) return
+    this.flushing = true
+    try {
+      storage.get({
+        key: 'tickoff_event_queue',
+        success: (data) => {
+          let list = []
+          try {
+            list = JSON.parse(data || '[]')
+          } catch (e) {
+            list = []
+          }
+          if (!Array.isArray(list) || list.length === 0) {
+            this.flushing = false
+            return
+          }
+          const event = list[0]
+          this.connect.send({
+            data: event,
+            success: () => {
+              list.shift()
+              storage.set({
+                key: 'tickoff_event_queue',
+                value: JSON.stringify(list),
+                success: () => {
+                  this.flushing = false
+                  if (list.length > 0) this.flushEvents()
+                },
+                fail: () => {
+                  this.flushing = false
+                }
+              })
+            },
+            fail: () => {
+              this.flushing = false
+            }
+          })
+        },
+        fail: () => {
+          this.flushing = false
+        }
+      })
+    } catch (e) {
+      this.flushing = false
+    }
+  },
+
+  loadLastMessage() {
+    try {
+      storage.get({
+        key: 'tickoff_last_message',
+        success: (data) => {
+          if (!data) return
+          const text = String(data)
+          this.fullMessage = text
+          this.lastMessage = text.length > 32 ? text.substring(0, 32) + '…' : text
+        },
+        fail: () => {
+          this.fullMessage = ''
+        }
+      })
+    } catch (e) {}
+  },
+
+  loadLastError() {
+    try {
+      storage.get({
+        key: 'tickoff_last_error',
+        success: (data) => {
+          if (!data) return
+          const text = String(data)
+          this.fullError = text
+          this.lastError = text.length > 24 ? text.substring(0, 24) + '…' : text
+        },
+        fail: () => {
+          this.fullError = ''
+        }
+      })
+    } catch (e) {}
+  },
+
+  loadFocusTrace() {
+    try {
+      storage.get({
+        key: 'tickoff_focus_trace',
+        success: (data) => {
+          let lines = []
+          try {
+            lines = JSON.parse(data || '[]')
+          } catch (e) {
+            lines = []
+          }
+          if (!Array.isArray(lines) || lines.length === 0) {
+            this.traceList = []
+            return
+          }
+          this.traceList = lines
+        },
+        fail: () => {
+          this.traceList = []
+        }
+      })
+    } catch (e) {}
+  },
+
+  // 与提醒页一致：实测这个固件的 send 只接受原始 JS 对象，
+  // 字符串 / ArrayBuffer 会被静默丢弃。返回是否真的发出了。
+  send(obj) {
+    if (!this.connect) return false
+    try {
+      this.connect.send({
+        data: obj,
+        success: () => {},
+        fail: (data, code) => {
+          // 上行失败不等于通道断开：保留当前状态，交给 getReadyState /
+          // onclose 判定，避免一次丢包就把「已连接」误打成「未连接」。
+          this.rememberMessage('发送失败: ' + (data && data.data ? data.data : code))
+        }
+      })
+      return true
+    } catch (e) {
+      this.rememberMessage('发送失败: exception')
+      return false
+    }
+  },
+
+  onMessage(data) {
+    let text = data && data.data !== undefined ? data.data : ''
+    if (typeof text !== 'string') {
+      try {
+        text = JSON.stringify(text)
+      } catch (e) {
+        text = String(text)
+      }
+    }
+    // 收到任何手机消息（包括 pong）都证明 Tickoff 后台服务活着。
+    this.markAppSeen()
+
+    let msg = null
+    try {
+      msg = JSON.parse(text)
+    } catch (e) {
+      this.rememberMessage(text)
+      return
+    }
+    // pong 是 5 秒一次可能来的探测回包，不写「最近消息」，否则真正
+    // 有内容的配置/错误会被它刷掉。
+    if (msg && msg.type === 'pong') return
+    this.rememberMessage(text)
+    // 0.4.346：手机对账一致只发 config_current（内容没变，不带完整配置）：
+    // 只更新版本展示和已应用指纹，不写习惯、不重建任何缓存。
+    if (msg && msg.type === 'config_current') {
+      if (msg.tag) {
+        this.appliedTag = msg.tag
+        if (typeof msg.version === 'number' && msg.version > 0) {
+          this.appliedVersion = msg.version
+          this.configVersion = displayConfigVersion(msg.version)
+          this.hasConfig = true
+        }
+        this.appliedStateLoaded = true
+        this.persistAppliedSummary(false)
+      }
+      return
+    }
+    if (!msg || msg.type !== 'config') return
+
+    this.applyConfig(msg, true)
+    this.send({
+      type: 'ack',
+      ok: true,
+      version: msg.version || 0,
+      habits: (msg.habits || []).length,
+      // 设置页只做诊断展示，没有应用完整 pending/稍后状态；不要冒充
+      // 提醒页的完整确认，手机端会把它当作「已收到但无内容指纹」。
+      source: 'settings'
+    })
+  },
+
+  applyConfig(msg, fromPhone) {
+    // 配置里带能力位时顺手持久化，后续进入设置页直接走应用级判定。
+    if (msg && (msg.appPresence === 1 || msg.appPresence === true)) {
+      this.enableAppPresence()
+    }
+    const habits = msg.habits || []
+    this.hasConfig = true
+    // 只存展示用的四位版本号；原始 msg（含完整 version）仍原样写进
+    // CONFIG_KEY，缓存回读时重新格式化，不会二次取模。
+    this.configVersion = displayConfigVersion(msg.version)
+    this.configAgo = formatConfigAge(msg.sentAt)
+    // 0.4.347：表盘字体/字号/行距/日期位置/色带颜色/震动模式/震动时长全部
+    // 与提醒页走同一份合并规则；之前设置页只应用 vibrateMinutes，其余
+    // 字段被静默丢掉，但共享指纹却已标成新配置。
+    if (msg.settings) {
+      // 0.4.364 B-27：本页的 store 设置缓存可能比提醒页旧；先丢掉缓存
+      // 重读最新设置再合并，避免旧值把提醒页刚应用的字体/色带覆盖回去。
+      this.settingsApplyToken = (this.settingsApplyToken || 0) + 1
+      const token = this.settingsApplyToken
+      try {
+        store.reloadSettings((current) => {
+          if (token !== this.settingsApplyToken) return
+          const merged = store.mergeSyncedSettings(current, msg.settings)
+          if (JSON.stringify(merged) !== JSON.stringify(current)) {
+            store.saveSettings(merged)
+          }
+        })
+      } catch (e) {}
+    }
+    try {
+      storage.set({
+        key: CONFIG_KEY,
+        value: JSON.stringify(msg)
+      })
+    } catch (e) {}
+    // 0.4.8：pendingReminders 数组；旧版手机回退到单个 pendingReminder。
+    // 只有手机实时下发的配置才改 pending 缓存；旧的缓存配置不能覆盖
+    // 更新的提醒状态。
+    let pendingList = null
+    if (fromPhone) {
+      if (Array.isArray(msg.pendingReminders)) {
+        pendingList = msg.pendingReminders
+      } else if (msg.pendingReminder) {
+        pendingList = [msg.pendingReminder]
+      }
+      // 0.4.347：老手机配置里两个字段都没有时不能把已有的 pending 写成空。
+      if (pendingList) {
+        try {
+          storage.set({
+            key: 'tickoff_pending_reminder',
+            value: JSON.stringify(pendingList)
+          })
+        } catch (e) {}
+      }
+      // 0.4.347：设置页确实把整包配置写进了存储（设置、习惯、pending），
+      // 再同步共享的已应用指纹摘要；提醒页返回时会按修订号从 CONFIG_KEY
+      // 取回这份配置，走和「提醒页直接收到配置」完全相同的完整流程。
+      this.appliedTag = msg.tag || ''
+      this.appliedVersion = typeof msg.version === 'number' ? msg.version : 0
+      this.appliedSentAt = typeof msg.sentAt === 'number' ? msg.sentAt : 0
+      this.appliedStateLoaded = true
+      this.persistAppliedSummary(true)
+    }
+    // 0.4.299：不再展示习惯数，但保存仍要完成。
+    this.saveToStore(habits)
+    if (fromPhone && pendingList) {
+      let newestAt = 0
+      for (let i = 0; i < pendingList.length; i++) {
+        const at = pendingList[i].triggerAt || 0
+        if (at > newestAt) newestAt = at
+      }
+      // 0.4.362 B-25：同一份 pending 的重发（重试/30 分钟重复/手动同步）
+      // 不能反复把设置页推回表盘；只有出现比上次已响应更新鲜的 pending
+      // 才主动跳回。
+      if (newestAt > this.openedAt && newestAt > (this.lastFocusPushAt || 0)) {
+        this.lastFocusPushAt = newestAt
+        router.push({
+          uri: 'pages/focus'
+        })
+      }
+    }
+  },
+
+  saveToStore(incoming) {
+    const habits = []
+    for (let i = 0; i < incoming.length; i++) {
+      const h = incoming[i]
+      const days = h.days && h.days.length
+        ? h.days
+        : store.daysForSchedule(h.schedule || 'daily')
+      habits.push({
+        id: h.id || ('synced_' + i),
+        name: h.name || '未命名',
+        hour: typeof h.hour === 'number' ? h.hour : 8,
+        minute: typeof h.minute === 'number' ? h.minute : 0,
+        schedule: h.schedule || store.scheduleForDays(days),
+        days: days,
+        snoozeMinutes: h.snoozeMinutes || 5,
+        enabled: h.enabled !== false,
+        // 新版配置带 dayReminders / doneSlots / skippedSlots；重新拼对象
+        // 时不能丢，否则同步一次就会把一天多次提醒、本地完成与跳过记录抹掉。
+        dayReminders: h.dayReminders,
+        dayTimes: h.dayTimes,
+        doneSlots: h.doneSlots || [],
+        skippedSlots: h.skippedSlots || [],
+        nextSlotId: h.nextSlotId || '',
+        createdAt: h.createdAt || new Date().getTime(),
+        nextTriggerAt: typeof h.nextTriggerAt === 'number' && h.nextTriggerAt > 0
+          ? h.nextTriggerAt
+          : 0,
+        lastDoneDate: h.lastDoneDate || '',
+        streak: h.streak || 0,
+        history: h.history || [],
+        totalDone: h.totalDone || 0
+      })
+    }
+    if (!this.habitsReady) {
+      if (!this.pendingHabitSaves) this.pendingHabitSaves = []
+      this.pendingHabitSaves.push(habits)
+      return
+    }
+    // 0.4.363 B-26：修订号必须等习惯真正写入成功后再写，否则提醒页
+    // 可能在数据落盘前看到新修订号，读到旧习惯且之后不再重读；写失败
+    // 也不能改修订号。
+    store.saveHabits(habits, (ok) => {
+      if (ok !== false) this.bumpHabitsRev()
+    })
+  },
+
+  bumpHabitsRev() {
+    this.habitsSaveSeq = (this.habitsSaveSeq || 0) + 1
+    try {
+      storage.set({
+        key: SETTINGS_HABITS_REV_KEY,
+        value: String(new Date().getTime()) + '-' + this.habitsSaveSeq
+      })
+    } catch (e) {}
+  },
+
+  loadCachedConfig() {
+    // 0.4.346：缓存配置只用于兜底展示（版本/送达时间），不再回写习惯存储。
+    // 以前每次进设置页都会把缓存的旧配置 saveToStore 一遍，既白花时间，
+    // 又可能把提醒页刚应用的新配置覆盖成旧列表。真正的已应用摘要以
+    // loadAppliedConfigState 读到的共享键为准。
+    try {
+      storage.get({
+        key: CONFIG_KEY,
+        success: (data) => {
+          if (!data) return
+          try {
+            const msg = JSON.parse(data)
+            if (!msg || msg.type !== 'config') return
+            if (msg.appPresence === 1 || msg.appPresence === true) {
+              this.enableAppPresence()
+            }
+            if (!this.hasConfig) {
+              this.hasConfig = true
+              this.configVersion = displayConfigVersion(msg.version)
+              this.configAgo = formatConfigAge(msg.sentAt)
+            }
+          } catch (e) {}
+        }
+      })
+    } catch (e) {}
+  },
+
+  // 卡片里只放摘要，完整内容留到详情视图里整段展开。
+  rememberMessage(text) {
+    const full = text == null ? '' : String(text)
+    this.fullMessage = full
+    this.lastMessage = full.length > 32 ? full.substring(0, 32) + '…' : full
+    try {
+      storage.set({
+        key: 'tickoff_last_message',
+        value: full
+      })
+    } catch (e) {}
+  },
+
+  // ===== 0.4.276 消息详情视图（跟手自由滚动） =====
+  // 不跳 pages/log：那个页面在这版固件上始终只渲染静态标题，正文空白
+  // 甚至卡死（list / swiper / for 三种写法都试过）。现在长在设置页里，
+  // 用一条三页高的静态轨道跟手滚动，滑到哪停哪，不吸附整页。
+  openLog() {
+    this.buildLogLines()
+    this.clearLogTimers()
+    this.logDragging = false
+    this.logJumping = false
+    this.logTouchStartY = null
+    this.logLastY = null
+    this.logBarOpacity = 0
+    this.logBarTransform = LOG_BAR_TRANSFORM_ZERO
+    this.logScroll = 0
+    this.logScrollStart = 0
+    this.applyLogWindow(this.logWindowFor(0))
+    this.setLogScroll(0)
+    this.updateLogBarPosition()
+    this.logMode = true
+  },
+
+  closeLog() {
+    this.clearLogTimers()
+    this.logMode = false
+    this.logDragging = false
+    this.logJumping = false
+    this.logTouchStartY = null
+    this.logLastY = null
+    this.logBarOpacity = 0
+  },
+
+  buildLogLines() {
+    const out = []
+    // wrapText('') 会返回 ['']，空消息要先挡掉，否则空状态不显示。
+    const message = this.fullMessage ? wrapText(this.fullMessage) : []
+    if (message.length === 0) {
+      out.push('还没有收到消息')
+    } else {
+      for (let i = 0; i < message.length; i++) out.push(message[i])
+    }
+
+    if (this.fullError) {
+      out.push('— 上次错误 —')
+      const errors = wrapText(this.fullError)
+      for (let i = 0; i < errors.length; i++) out.push(errors[i])
+    }
+
+    if (this.traceList.length > 0) {
+      out.push('— 专注轨迹 —')
+      for (let i = 0; i < this.traceList.length; i++) {
+        const parts = wrapText(this.traceList[i])
+        for (let j = 0; j < parts.length; j++) out.push(parts[j])
+      }
+    }
+
+    this.logLines = out.length > 0 ? out : ['还没有收到消息']
+  },
+
+  // 视口顶部最多能滑到的行号（最后不满一屏也要能顶到底）。
+  logMaxScroll() {
+    const m = this.logLines.length - LOG_ROWS
+    return m > 0 ? m : 0
+  },
+
+  // 窗口起点：以当前阅读位置为中心，上下各留一页。
+  logWindowFor(scroll) {
+    const maxStart = this.logLines.length - LOG_WINDOW_ROWS
+    if (maxStart <= 0) return 0
+    let start = Math.round(scroll) - LOG_WINDOW_LEAD
+    if (start < 0) start = 0
+    if (start > maxStart) start = maxStart
+    return start
+  },
+
+  // 模板只认静态声明的字段，48 行逐个显式赋值。
+  applyLogWindow(start) {
+    const L = this.logLines
+    this.logWindowStart = start
+    this.logLine0 = L[start + 0] || ''
+    this.logLine1 = L[start + 1] || ''
+    this.logLine2 = L[start + 2] || ''
+    this.logLine3 = L[start + 3] || ''
+    this.logLine4 = L[start + 4] || ''
+    this.logLine5 = L[start + 5] || ''
+    this.logLine6 = L[start + 6] || ''
+    this.logLine7 = L[start + 7] || ''
+    this.logLine8 = L[start + 8] || ''
+    this.logLine9 = L[start + 9] || ''
+    this.logLine10 = L[start + 10] || ''
+    this.logLine11 = L[start + 11] || ''
+    this.logLine12 = L[start + 12] || ''
+    this.logLine13 = L[start + 13] || ''
+    this.logLine14 = L[start + 14] || ''
+    this.logLine15 = L[start + 15] || ''
+    this.logLine16 = L[start + 16] || ''
+    this.logLine17 = L[start + 17] || ''
+    this.logLine18 = L[start + 18] || ''
+    this.logLine19 = L[start + 19] || ''
+    this.logLine20 = L[start + 20] || ''
+    this.logLine21 = L[start + 21] || ''
+    this.logLine22 = L[start + 22] || ''
+    this.logLine23 = L[start + 23] || ''
+    this.logLine24 = L[start + 24] || ''
+    this.logLine25 = L[start + 25] || ''
+    this.logLine26 = L[start + 26] || ''
+    this.logLine27 = L[start + 27] || ''
+    this.logLine28 = L[start + 28] || ''
+    this.logLine29 = L[start + 29] || ''
+    this.logLine30 = L[start + 30] || ''
+    this.logLine31 = L[start + 31] || ''
+    this.logLine32 = L[start + 32] || ''
+    this.logLine33 = L[start + 33] || ''
+    this.logLine34 = L[start + 34] || ''
+    this.logLine35 = L[start + 35] || ''
+    this.logLine36 = L[start + 36] || ''
+    this.logLine37 = L[start + 37] || ''
+    this.logLine38 = L[start + 38] || ''
+    this.logLine39 = L[start + 39] || ''
+    this.logLine40 = L[start + 40] || ''
+    this.logLine41 = L[start + 41] || ''
+    this.logLine42 = L[start + 42] || ''
+    this.logLine43 = L[start + 43] || ''
+    this.logLine44 = L[start + 44] || ''
+    this.logLine45 = L[start + 45] || ''
+    this.logLine46 = L[start + 46] || ''
+    this.logLine47 = L[start + 47] || ''
+  },
+
+  // 把视口顶部放到正文第 scroll 行。位移只跟窗口起点有关，
+  // 换窗口时先改起点再写位移，两者互相抵消，画面不动。
+  setLogScroll(scroll) {
+    this.logScroll = scroll
+    const off = Math.round((this.logWindowStart - scroll) * LOG_ROW_H)
+    this.logOffset = off
+    const next = '{"translateX":"0px","translateY":"' + off + 'px"}'
+    if (next !== this.logTransform) this.logTransform = next
+  },
+
+  // 手指拖出窗口能覆盖的范围时挪窗口（0ms 过渡，视觉连续）。
+  // 返回是否换了窗口：换了这一帧就得保持 0ms，没换才恢复跟手过渡。
+  ensureLogWindow(scroll) {
+    const start = this.logWindowStart
+    if (scroll >= start && scroll <= start + LOG_WINDOW_ROWS - LOG_ROWS - 1) return false
+    const next = this.logWindowFor(scroll)
+    if (next === start) return false
+    this.logJumping = true
+    this.applyLogWindow(next)
+    return true
+  },
+
+  updateLogBarPosition() {
+    const maxScroll = this.logMaxScroll()
+    let y = 0
+    if (maxScroll > 0) {
+      y = this.logScroll * LOG_BAR_TRAVEL / maxScroll
+      y = Math.round(y * 10) / 10
+    }
+    if (y < 0) y = 0
+    if (y > LOG_BAR_TRAVEL) y = LOG_BAR_TRAVEL
+    const next = '{"translateY":"' + y + 'px"}'
+    if (next !== this.logBarTransform) this.logBarTransform = next
+  },
+
+  // 滚动时亮，停手 1.5 秒后淡掉（和习惯库一致）。
+  scheduleLogBarHide() {
+    this.clearLogBarTimer()
+    this.logBarTimerId = setTimeout(() => {
+      this.logBarTimerId = null
+      this.logBarOpacity = 0
+    }, LOG_BAR_HIDE_MS)
+  },
+
+  clearLogBarTimer() {
+    if (this.logBarTimerId) {
+      clearTimeout(this.logBarTimerId)
+      this.logBarTimerId = null
+    }
+  },
+
+  clearLogTimers() {
+    this.clearLogBarTimer()
+    if (this.logJumpTimerId) {
+      clearTimeout(this.logJumpTimerId)
+      this.logJumpTimerId = null
+    }
+  },
+
+  touchPoint(e) {
+    try {
+      const list = (e && (e.touches || e.changedTouches)) || []
+      if (list.length > 0) {
+        const t = list[0]
+        const x = t.clientX != null ? t.clientX : t.pageX
+        const y = t.clientY != null ? t.clientY : t.pageY
+        if (y != null) return { x: x != null ? x : 0, y: y }
+      }
+    } catch (err) {}
+    return null
+  },
+
+  logTouchStart(e) {
+    const p = this.touchPoint(e)
+    if (!p) return
+    this.clearLogTimers()
+    this.logDragging = true
+    this.logTouchStartX = p.x
+    this.logTouchStartY = p.y
+    this.logLastY = p.y
+    this.logScrollStart = this.logScroll
+  },
+
+  logTouchMove(e) {
+    if (!this.logDragging || this.logTouchStartY == null) return
+    const p = this.touchPoint(e)
+    if (!p) return
+    this.logLastY = p.y
+    const dy = p.y - this.logTouchStartY
+    const dx = p.x - this.logTouchStartX
+    // 横向为主的滑动让给系统右滑返回，不抢。
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) return
+    // 手指往上（dy 为负）= 往正文后面翻，视口顶部的行号变大。
+    let scroll = this.logScrollStart - dy / LOG_ROW_H
+    if (scroll < 0) scroll = 0
+    const maxScroll = this.logMaxScroll()
+    if (scroll > maxScroll) scroll = maxScroll
+    const recentered = this.ensureLogWindow(scroll)
+    // 这一帧换过窗口就保持 0ms（内容换了、位移补偿，画面上看不出动），
+    // 没换过就关掉 0ms 恢复 40ms 跟手过渡。
+    if (!recentered) {
+      this.logJumping = false
+      if (this.logJumpTimerId) {
+        clearTimeout(this.logJumpTimerId)
+        this.logJumpTimerId = null
+      }
+    }
+    this.setLogScroll(scroll)
+    this.updateLogBarPosition()
+    // 有得滚才亮进度条；一两行的消息不弹。
+    if (this.logBarOpacity !== 1 && this.logMaxScroll() > 0) this.logBarOpacity = 1
+  },
+
+  logTouchEnd() {
+    if (!this.logDragging) return
+    this.logDragging = false
+    this.logTouchStartY = null
+    this.logLastY = null
+    // 松手后把窗口挪回以当前位置为中心，下一次拖动两边都有余量。
+    const next = this.logWindowFor(this.logScroll)
+    if (next !== this.logWindowStart) {
+      this.logJumping = true
+      this.applyLogWindow(next)
+      this.setLogScroll(this.logScroll)
+      if (this.logJumpTimerId) clearTimeout(this.logJumpTimerId)
+      this.logJumpTimerId = setTimeout(() => {
+        this.logJumpTimerId = null
+        this.logJumping = false
+      }, LOG_JUMP_MS)
+    } else if (!this.logJumpTimerId) {
+      this.logJumping = false
+    }
+    if (this.logBarOpacity === 1) this.scheduleLogBarHide()
+  },
+
+  logTouchCancel() {
+    if (!this.logDragging) return
+    this.logDragging = false
+    this.logTouchStartY = null
+    this.logLastY = null
+    if (this.logBarOpacity === 1) this.scheduleLogBarHide()
+  }
+
+}
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  background-color: #000000;
+  /* 0.4.275：去掉原来的 130ms 关键帧淡入（animation-fill-mode: forwards）。
+     根容器上常驻的动画层会让「之后才挂载的子树」完全不绘制——消息正文、
+     翻页行、上次错误、专注轨迹挂上去都是空白，首帧就存在的标题/卡片却
+     正常。focus 页根容器没有任何动画，它的条件挂载一直是好的。 */
+}
+
+/* 标题居中放在顶部安全区：页面 padding 10 + margin-top 14，标题落在
+   y 24..54。左上角在屏幕圆角外，靠边放会被裁成半个字。 */
+.top {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  height: 30px;
+  margin-top: 14px;
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+/* 0.4.296：两行连接状态。左侧标签列对齐，两个状态同字号。
+   圆点 = 应用层（ping/pong），蓝牙图标 = 通道层（getReadyState）。 */
+.status-list {
+  width: 100%;
+  flex-direction: column;
+  margin-top: 14px;
+  flex-shrink: 0;
+}
+
+.status-line {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  height: 22px;
+}
+
+.status-line-second {
+  margin-top: 3px;
+}
+
+/* 0.4.301：图标贴最左，文字合并成「应用已连接」。圆点 10px 和蓝牙
+   图标 16px 都在 16px 容器里居中，两行图标左对齐、文字起点一致。 */
+.status-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.dot-on {
+  background-color: #3fb950;
+}
+
+.dot-off {
+  background-color: #f0b72f;
+}
+
+/* 0.4.302：文字比圆点/蓝牙图标略微偏上，加 2px 上边距把它压下来
+   一点（行是 22px + align-items:center，字号 16px 的行盒比 16px 图标
+   高，CJK 字形的光学中心又偏上）。 */
+.status-text {
+  font-size: 16px;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+.bt-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* 右侧对齐用空 div 撑开：这个固件没验证过 space-between。 */
+.grow {
+  flex-grow: 1;
+}
+
+/* 版本号在页面底部居中，位置对应上下拉色带文案。 */
+.spacer {
+  flex-grow: 1;
+}
+
+.bottom-ver {
+  width: 100%;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+  margin-top: 10px;
+}
+
+.bottom-ver-text {
+  font-size: 14px;
+  color: #b8b8b8;
+}
+
+.card {
+  width: 100%;
+  flex-direction: column;
+  background-color: #101010;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+
+/* 0.4.299：配置卡顶部一行 = 配置版本号 + 送达时间。版本号 16px 保持
+   醒目度，时间 13px 灰退为次要信息。最宽组合是「配置 #9999 · 昨天
+   09:12」约 163px（内容区 168px），不要再往这一行加字。 */
+.cfg-line {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+}
+
+.cfg-ver {
+  font-size: 16px;
+  color: #e0e0e0;
+}
+
+/* 0.4.302：分隔点原来 #5C5C5C 看不清，改成白色。
+   0.4.303：用户仍觉得小，字号 13 → 16（与版本号同大），点本身加宽约
+   1.5px，最宽一行「配置 #9999 · 昨天 09:12」约 164px，仍在 168px 内。 */
+.cfg-sep {
+  font-size: 16px;
+  color: #ffffff;
+  margin-left: 4px;
+  margin-right: 4px;
+}
+
+.cfg-ago {
+  font-size: 13px;
+  color: #b8b8b8;
+  font-weight: bold;
+}
+
+.meta {
+  font-size: 16px;
+  color: #b8b8b8;
+  line-height: 21px;
+  margin-top: 5px;
+}
+
+.dim {
+  font-size: 14px;
+  color: #8c8c8c;
+  line-height: 18px;
+  margin-top: 3px;
+}
+
+.sep {
+  width: 100%;
+  height: 1px;
+  background-color: #262626;
+  margin-top: 12px;
+}
+
+/* 只有这一块可点，配置区不再整卡可点。 */
+.msg-block {
+  width: 100%;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.msg-head {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+}
+
+/* 0.4.300：两个小节标题同级，都是 18px 加粗纯白；正文统一灰阶。
+   「上次错误」原来 14px #707070，比自己的正文还暗，层级是反的。 */
+.msg-label {
+  font-size: 18px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.chev {
+  font-size: 17px;
+  color: #8c8c8c;
+}
+
+.msg {
+  font-size: 16px;
+  color: #8c8c8c;
+  line-height: 21px;
+  margin-top: 6px;
+}
+
+/* 两栏之间的分隔线，与卡片内其它分隔线同款。 */
+.inner-sep {
+  width: 100%;
+  height: 1px;
+  background-color: #262626;
+  margin-top: 12px;
+}
+
+.err-label {
+  font-size: 18px;
+  color: #ffffff;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.err {
+  font-size: 16px;
+  color: #8c8c8c;
+  line-height: 21px;
+  margin-top: 6px;
+}
+
+/* 设置内容整体包一层，方便和消息详情视图用 if 二选一。 */
+.main {
+  width: 100%;
+  flex-grow: 1;
+  flex-direction: column;
+}
+
+/* ===== 消息详情视图（0.4.276 跟手拖动翻页） ===== */
+.log-row {
+  width: 100%;
+  height: 384px;
+  margin-top: 8px;
+  flex-direction: row;
+  flex-shrink: 0;
+}
+
+.log-viewport {
+  width: 182px;
+  height: 384px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* 三页高的静态轨道。拖动期间 40ms 线性跟手；换窗口那一帧用 0ms
+   （jumping），否则换内容会看出滑动。自由滚动，不吸附整页。 */
+.log-track {
+  width: 182px;
+  flex-direction: column;
+  transition-property: transform;
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+
+.log-track.dragging {
+  transition-duration: 40ms;
+  transition-timing-function: linear;
+}
+
+.log-track.jumping {
+  transition-duration: 0ms;
+}
+
+.log-line {
+  width: 100%;
+  height: 24px;
+  line-height: 24px;
+  font-size: 16px;
+  color: #e6edf3;
+  flex-shrink: 0;
+}
+
+.log-bar {
+  width: 6px;
+  height: 64px;
+  margin-left: 4px;
+  margin-top: 160px;
+  border-radius: 3px;
+  background-color: #2a2a2a;
+  flex-shrink: 0;
+  transition-property: opacity;
+  transition-duration: 180ms;
+}
+
+.log-thumb {
+  width: 6px;
+  height: 12px;
+  border-radius: 3px;
+  background-color: #e6edf3;
+}
+
+.btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 10px;
+  font-size: 17px;
+  color: #d0d0d0;
+  background-color: #1a1a1a;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+</style>

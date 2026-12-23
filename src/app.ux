@@ -1,0 +1,53 @@
+<script>
+import prompt from '@system.prompt'
+import storage from '@system.storage'
+
+export default {
+  onCreate() {
+    console.log('app created')
+  },
+  onDestroy() {
+    console.log('app destroyed')
+  },
+  onError(e) {
+    let msg = ''
+    try {
+      msg = e && (e.message || e.stack) ? (e.message || e.stack) : String(e)
+    } catch (err) {
+      msg = '未知错误'
+    }
+    try {
+      storage.set({
+        key: 'tickoff_last_error',
+        value: String(msg)
+      })
+    } catch (err) {}
+    try {
+      storage.get({
+        key: 'tickoff_focus_trace',
+        success: (data) => {
+          let lines = []
+          try {
+            lines = JSON.parse(data || '[]')
+          } catch (err) {
+            lines = []
+          }
+          if (!Array.isArray(lines)) lines = []
+          lines.push('ERROR ' + String(msg).substring(0, 60))
+          while (lines.length > 12) lines.shift()
+          storage.set({
+            key: 'tickoff_focus_trace',
+            value: JSON.stringify(lines)
+          })
+        }
+      })
+    } catch (err) {}
+    try {
+      prompt.showToast({
+        message: 'tiktik 错误: ' + String(msg).substring(0, 50),
+        duration: 5000
+      })
+    } catch (err) {}
+  }
+}
+</script>

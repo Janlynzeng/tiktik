@@ -1,0 +1,2300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootView"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/pageContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ==================== 状态页 ==================== -->
+        <LinearLayout
+            android:id="@+id/pageStatus"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg"
+            android:orientation="vertical">
+
+            <!-- 标题区固定，不随内容滚动；长按 5 秒的字体彩蛋挂在这整条标题栏上 -->
+            <LinearLayout
+                android:id="@+id/statusTitleHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="start"
+                android:orientation="vertical"
+                android:paddingLeft="20dp"
+                android:paddingTop="20dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="4dp">
+
+                <!-- 0.5.32：不用基线对齐（和数字键盘底排同一类问题，基线对齐会把字号小的一侧整体下移；
+                     改为行高 35dp、字标贴顶、署名贴底，文字盒完整落在行内，11sp 基线正好落在字标底部）；0.5.33 只保留署名，版本号移回设置页 -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="35dp"
+                    android:layout_marginTop="4dp"
+                    android:baselineAligned="false"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="horizontal">
+
+                    <!-- 0.5.34：占位用，实际字标由 BouncyWordmarkView 浮层绘制并负责拖动 -->
+                    <ImageView
+                        android:id="@+id/tvStatusTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_gravity="top"
+                        android:adjustViewBounds="true"
+                        android:contentDescription="tiktik"
+                        android:src="@drawable/logo_tiktik_wordmark"
+                        android:visibility="invisible" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom"
+                        android:layout_marginLeft="8dp"
+                        android:layout_marginBottom="3dp"
+                        android:singleLine="true"
+                        android:text="by Janlyn"
+                        android:textColor="@color/textTertiary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <ScrollView
+                android:id="@+id/statusScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="20dp"
+                    android:paddingRight="20dp"
+                    android:paddingBottom="16dp">
+
+                    <TextView
+                        style="@style/TickoffSection"
+                        android:layout_marginTop="16dp"
+                        android:text="连接" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:clipToOutline="true"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvConnection"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="○ 连接中…"
+                                android:textColor="@color/text"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvNode"
+                                style="@style/TickoffRowValue"
+                                android:layout_marginLeft="8dp"
+                                android:maxWidth="170dp"
+                                android:text="--" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnConnect"
+                            style="@style/TickoffButton"
+                            android:layout_marginTop="12dp"
+                            android:text="连接手环" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/TickoffSection"
+                        android:layout_marginTop="20dp"
+                        android:text="权限与同步" />
+
+                    <LinearLayout
+                        android:id="@+id/cardSync"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/card_bg"
+                        android:clipToOutline="true"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:id="@+id/rowPermissions"
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_row"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingLeft="16dp"
+                            android:paddingRight="12dp">
+
+                            <TextView
+                                style="@style/TickoffRowLabel"
+                                android:text="权限" />
+
+                            <TextView
+                                android:id="@+id/tvPermissionSummary"
+                                style="@style/TickoffRowValue"
+                                android:maxWidth="210dp"
+                                android:text="检查中…" />
+
+                            <ImageView
+                                android:id="@+id/ivPermissionChevron"
+                                style="@style/TickoffChevron" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginLeft="16dp"
+                            android:layout_marginRight="16dp"
+                            android:background="@color/cardStroke" />
+
+                        <LinearLayout
+                            android:id="@+id/rowSync"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_row"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:paddingLeft="16dp"
+                            android:paddingTop="11dp"
+                            android:paddingRight="12dp"
+                            android:paddingBottom="13dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:singleLine="true"
+                                    android:text="配置版本"
+                                    android:textColor="@color/text"
+                                    android:textSize="15sp" />
+
+                                <View
+                                    android:id="@+id/viewSyncDot"
+                                    android:layout_width="7dp"
+                                    android:layout_height="7dp"
+                                    android:layout_marginRight="6dp"
+                                    android:background="@drawable/dot_hollow_gray" />
+
+                                <TextView
+                                    android:id="@+id/tvSyncStatus"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:singleLine="true"
+                                    android:text="尚未发送"
+                                    android:textColor="@color/textTertiary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvSyncTime"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginLeft="4dp"
+                                    android:singleLine="true"
+                                    android:textColor="@color/textSecondary"
+                                    android:textSize="12.5sp"
+                                    android:visibility="gone" />
+
+                                <ImageView
+                                    style="@style/TickoffChevron" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tvConfigVersion"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:letterSpacing="-0.01"
+                                android:text="—"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="26sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvSyncBand"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="尚无手环版本"
+                                android:textColor="@color/textSecondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="16dp">
+
+                        <Button
+                            android:id="@+id/btnSendConfig"
+                            style="@style/TickoffButton.Outline"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:text="手动同步配置到手环" />
+
+                        <LinearLayout
+                            android:id="@+id/syncBusyView"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/btn_outline_busy"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ProgressBar
+                                android:id="@+id/syncBusySpinner"
+                                style="?android:attr/progressBarStyleSmall"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:indeterminateTint="@color/textSecondary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="8dp"
+                                android:text="同步中…"
+                                android:textColor="@color/textSecondary"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvSyncFeedback"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="@color/textTertiary"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:background="@drawable/card_bg"
+                    android:clipToOutline="true"
+                    android:orientation="vertical"
+                    android:paddingTop="4dp">
+
+                    <LinearLayout
+                        android:id="@+id/headerLog"
+                        style="@style/TickoffRow">
+
+                        <TextView
+                            style="@style/TickoffRowLabel"
+                            android:textStyle="bold"
+                            android:text="运行状态" />
+
+                        <TextView
+                            android:id="@+id/tvLogChevron"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingLeft="8dp"
+                            android:text="▾"
+                            android:textColor="@color/textTertiary"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvLogSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:paddingBottom="14dp"
+                        android:singleLine="true"
+                        android:text="暂无日志"
+                        android:textColor="@color/textTertiary"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:id="@+id/logCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:paddingBottom="16dp"
+                        android:visibility="gone">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginBottom="14dp"
+                            android:background="@color/cardStroke" />
+
+                        <ScrollView
+                            android:id="@+id/logScroll"
+                            android:layout_width="match_parent"
+                            android:layout_height="180dp"
+                            android:fillViewport="true"
+                            android:scrollbars="vertical">
+
+                            <TextView
+                                android:id="@+id/tvLog"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:focusable="false"
+                                android:fontFamily="monospace"
+                                android:lineSpacingExtra="3dp"
+                                android:minHeight="80dp"
+                                android:text=""
+                                android:textColor="@color/textSecondary"
+                                android:textSize="11sp" />
+                        </ScrollView>
+
+                        <Button
+                            android:id="@+id/btnCopyLog"
+                            style="@style/TickoffButton.Secondary"
+                            android:layout_marginTop="12dp"
+                            android:text="复制运行状态" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- ==================== 习惯页 ==================== -->
+        <LinearLayout
+            android:id="@+id/pageHabits"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- 标题和添加按钮固定 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="20dp"
+                android:paddingTop="20dp"
+                android:paddingRight="20dp">
+
+                <TextView
+                    style="@style/TickoffPageTitle"
+                    android:text="习惯" />
+
+                <TextView
+                    android:id="@+id/tvHabitSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="还没有习惯"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_progress_track"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/todayBarFill"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="0"
+                        android:background="@drawable/bg_progress_fill" />
+
+                    <View
+                        android:id="@+id/todayBarRest"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 「全部习惯」也固定在顶部，列表在白色卡片内部滚动 -->
+            <TextView
+                style="@style/TickoffSection"
+                android:layout_marginTop="20dp"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:text="全部习惯" />
+
+            <!-- 习惯列表滚动区域：左右留 20dp 与原卡片对齐，右侧留白里放滚动进度条 -->
+            <FrameLayout
+                android:id="@+id/habitCard"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <ScrollView
+                    android:id="@+id/habitScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:fillViewport="true"
+                    android:overScrollMode="never"
+                    android:paddingLeft="20dp"
+                    android:paddingRight="20dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:id="@+id/habitList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/tvHabitEmpty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/card_bg"
+                            android:paddingLeft="16dp"
+                            android:paddingTop="16dp"
+                            android:paddingRight="16dp"
+                            android:paddingBottom="16dp"
+                            android:text="还没有习惯。点下面「添加习惯」，例如每天 13:00 喝水。"
+                            android:textColor="@color/textSecondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </ScrollView>
+
+                <View
+                    android:id="@+id/habitScrollTrack"
+                    android:layout_width="4dp"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_marginBottom="2dp"
+                    android:background="@drawable/habit_scroll_track"
+                    android:visibility="invisible" />
+
+                <View
+                    android:id="@+id/habitScrollThumb"
+                    android:layout_width="4dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/habit_scroll_thumb"
+                    android:visibility="invisible" />
+            </FrameLayout>
+
+            <Button
+                android:id="@+id/btnAddHabit"
+                style="@style/TickoffButton"
+                android:layout_marginLeft="20dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginRight="20dp"
+                android:layout_marginBottom="16dp"
+                android:text="＋ 添加习惯" />
+        </LinearLayout>
+
+        <!-- ==================== 统计页 ==================== -->
+        <com.tickoff.app.StatsPagerLayout
+            android:id="@+id/pageStats"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg"
+            android:visibility="gone">
+
+            <!-- 标题和滚动内容放在内层，右下角「今」按钮浮在最上面 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+            <!-- 标题固定：左侧「统计」+副标题，右侧日期 + 其下分段胶囊（打卡日历 / 习惯统计） -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingLeft="20dp"
+                android:paddingTop="20dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/TickoffPageTitle"
+                        android:text="统计" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="看看自己的坚持"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvStatsTodayMonth"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="12"
+                            android:textColor="@color/text"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="5dp"
+                            android:layout_marginRight="5dp"
+                            android:text="/"
+                            android:textColor="@color/strokeStrong"
+                            android:textSize="19sp" />
+
+                        <TextView
+                            android:id="@+id/tvStatsTodayDay"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="12"
+                            android:textColor="@color/text"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- 0.4.83 / 0.5.25：分段切换移到日期正下方、右对齐 -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_segment_track"
+                        android:orientation="horizontal"
+                        android:padding="3dp">
+
+                        <TextView
+                            android:id="@+id/segCalendar"
+                            android:layout_width="wrap_content"
+                            android:layout_height="28dp"
+                            android:gravity="center"
+                            android:paddingLeft="15dp"
+                            android:paddingRight="15dp"
+                            android:text="打卡日历"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/segHabits"
+                            android:layout_width="wrap_content"
+                            android:layout_height="28dp"
+                            android:gravity="center"
+                            android:paddingLeft="15dp"
+                            android:paddingRight="15dp"
+                            android:text="习惯统计"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 0.4.86：两页并排放在这个窗口里，跟手横移、由 StatsPagerLayout 裁剪 -->
+            <FrameLayout
+                android:id="@+id/statsPagesWindow"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipChildren="true">
+
+            <ScrollView
+                android:id="@+id/statsScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:paddingTop="2dp"
+                android:paddingBottom="72dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="20dp"
+                    android:paddingRight="20dp">
+
+                    <!-- 月份栏 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnStatsPrev"
+                            android:layout_width="40dp"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_row"
+                            android:gravity="center"
+                            android:text="‹"
+                            android:textColor="@color/text"
+                            android:textSize="22sp" />
+
+                        <TextView
+                            android:id="@+id/tvStatsMonth"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="2026年12月"
+                            android:textColor="@color/text"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btnStatsNext"
+                            android:layout_width="40dp"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_row"
+                            android:gravity="center"
+                            android:text="›"
+                            android:textColor="@color/text"
+                            android:textSize="22sp" />
+                    </LinearLayout>
+
+                    <!-- 日历卡片 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/card_bg"
+                        android:orientation="vertical"
+                        android:paddingLeft="10dp"
+                        android:paddingTop="12dp"
+                        android:paddingRight="10dp"
+                        android:paddingBottom="10dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="24dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="一"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="二"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="三"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="四"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="五"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="六"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="日"
+                                android:textColor="@color/textTertiary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <com.tickoff.app.MonthCalendarView
+                            android:id="@+id/monthCalendar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                        <!-- 图例 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:background="@drawable/legend_full" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="5dp"
+                                android:text="全完成"
+                                android:textColor="@color/textSecondary"
+                                android:textSize="11sp" />
+
+                            <View
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_marginLeft="16dp"
+                                android:background="@drawable/legend_partial" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="5dp"
+                                android:text="部分"
+                                android:textColor="@color/textSecondary"
+                                android:textSize="11sp" />
+
+                            <View
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_marginLeft="16dp"
+                                android:background="@drawable/legend_missed" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="5dp"
+                                android:text="未完成"
+                                android:textColor="@color/textSecondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 习惯筛选 -->
+                    <HorizontalScrollView
+                        android:id="@+id/statsChipsScroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/statsChips"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <!-- 当天详情卡 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/card_bg"
+                        android:orientation="vertical"
+                        android:paddingLeft="14dp"
+                        android:paddingTop="14dp"
+                        android:paddingRight="14dp"
+                        android:paddingBottom="14dp">
+
+                        <TextView
+                            android:id="@+id/tvStatsDayTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="今天"
+                            android:textColor="@color/text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/statsDayList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- 0.4.84：习惯统计（第二页，卡片占满可视高度、列表在卡片内滚动） -->
+            <LinearLayout
+                android:id="@+id/statsHabitScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:paddingLeft="20dp"
+                android:paddingTop="4dp"
+                android:paddingRight="20dp"
+                android:paddingBottom="16dp">
+
+                <ScrollView
+                    android:id="@+id/statsHabitListScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fillViewport="true"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/statsHabitList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </ScrollView>
+            </LinearLayout>
+            </FrameLayout>
+            </LinearLayout>
+
+            <!-- 「回到今天」：圆形黑色按钮，固定在页面右下角、底部导航上方 -->
+            <TextView
+                android:id="@+id/btnStatsToday"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginRight="20dp"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_today_fab"
+                android:contentDescription="回到今天"
+                android:gravity="center"
+                android:text="今"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </com.tickoff.app.StatsPagerLayout>
+
+        <!-- ==================== 设置页 ==================== -->
+        <LinearLayout
+            android:id="@+id/pageSettings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- 设置首页：四个二级入口 -->
+            <LinearLayout
+                android:id="@+id/settingsHomeRoot"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="20dp"
+                    android:paddingTop="20dp"
+                    android:paddingRight="20dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        style="@style/TickoffPageTitle"
+                        android:text="设置" />
+                </LinearLayout>
+
+                <ScrollView
+                    android:id="@+id/settingsScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="4dp"
+                    android:fillViewport="true"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingLeft="20dp"
+                        android:paddingRight="20dp"
+                        android:paddingBottom="24dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/entryReminder"
+                                android:layout_width="match_parent"
+                                android:layout_height="68dp"
+                                android:layout_marginBottom="12dp"
+                                android:background="@drawable/habit_card_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingLeft="16dp"
+                                android:paddingRight="12dp">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="提醒"
+                                        android:textColor="@color/text"
+                                        android:textSize="16sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingsReminderSummary"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:ellipsize="end"
+                                        android:singleLine="true"
+                                        android:text="强 · 不停止"
+                                        android:textColor="@color/textSecondary"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+
+                                <ImageView
+                                    style="@style/TickoffChevron" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/entryWatch"
+                                android:layout_width="match_parent"
+                                android:layout_height="68dp"
+                                android:layout_marginBottom="12dp"
+                                android:background="@drawable/habit_card_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingLeft="16dp"
+                                android:paddingRight="12dp">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="表盘"
+                                        android:textColor="@color/text"
+                                        android:textSize="16sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingsWatchSummary"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:ellipsize="end"
+                                        android:singleLine="true"
+                                        android:text="155px · 色带 #202020"
+                                        android:textColor="@color/textSecondary"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+
+                                <ImageView
+                                    style="@style/TickoffChevron" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/entryPermissions"
+                                android:layout_width="match_parent"
+                                android:layout_height="68dp"
+                                android:layout_marginBottom="12dp"
+                                android:background="@drawable/habit_card_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingLeft="16dp"
+                                android:paddingRight="12dp">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="权限"
+                                        android:textColor="@color/text"
+                                        android:textSize="16sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingsPermissionSummary"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:ellipsize="end"
+                                        android:singleLine="true"
+                                        android:text="检查中…"
+                                        android:textColor="@color/textSecondary"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+
+                                <ImageView
+                                    style="@style/TickoffChevron" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/entryDiag"
+                                android:layout_width="match_parent"
+                                android:layout_height="68dp"
+                                android:background="@drawable/habit_card_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingLeft="16dp"
+                                android:paddingRight="12dp">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="测试与诊断"
+                                        android:textColor="@color/text"
+                                        android:textSize="16sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvSettingsDiagSummary"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:ellipsize="end"
+                                        android:singleLine="true"
+                                        android:text="4 项工具"
+                                        android:textColor="@color/textSecondary"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+
+                                <ImageView
+                                    style="@style/TickoffChevron" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 0.5.33：版本号放回设置页底部居中 -->
+                        <TextView
+                            android:id="@+id/tvVersion"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="28dp"
+                            android:gravity="center"
+                            android:text="tiktik · 0.5.33"
+                            android:textColor="@color/textTertiary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
+
+            <!-- 设置抽屉：四个入口共用的底部抽屉内容（打开时移入 Dialog 显示） -->
+            <LinearLayout
+                android:id="@+id/settingsDetailRoot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_bottom_sheet"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- child 0：拖拽条 -->
+                <View
+                    android:layout_width="36dp"
+                    android:layout_height="4dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="2dp"
+                    android:background="@drawable/bg_sheet_handle" />
+
+                <!-- child 1：标题区（可按住下拉关闭） -->
+                <LinearLayout
+                    android:id="@+id/settingsDetailHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="20dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="20dp"
+                    android:paddingBottom="12dp">
+
+                    <TextView
+                        android:id="@+id/tvSettingsDetailTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="提醒"
+                        android:textColor="@color/text"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSettingsClose"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:background="@drawable/bg_icon_circle"
+                        android:clickable="true"
+                        android:contentDescription="关闭"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="✕"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <com.tickoff.app.MaxHeightScrollView
+                    android:id="@+id/settingsDetailScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingLeft="20dp"
+                        android:paddingTop="2dp"
+                        android:paddingRight="20dp"
+                        android:paddingBottom="20dp">
+
+                        <!-- 权限抽屉 -->
+                        <LinearLayout
+                            android:id="@+id/detailPermissions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="8dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingLeft="4dp"
+                                android:paddingRight="4dp">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="手机授权"
+                                    android:textColor="@color/text"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvPermPhoneHeaderState"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="检查中"
+                                    android:textColor="@color/textSecondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_sheet_group"
+                                android:clipToOutline="true"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermNotify"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="通知"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="到点提醒和常驻通知需要它"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermNotifyState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="检查中" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermNotify"
+                                        style="@style/TickoffChevron"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermExactAlarm"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="精确闹钟"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="让提醒准点响铃，不被系统延后"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermExactAlarmState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="检查中" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermExactAlarm"
+                                        style="@style/TickoffChevron"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermBattery"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="电池优化"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="防止后台守护被系统杀掉"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermBatteryState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="检查中" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermBattery"
+                                        style="@style/TickoffChevron"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermOverlay"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="悬浮横幅"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="允许显示在其他应用上层，提醒常驻屏幕顶部"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermOverlayState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="检查中" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermOverlay"
+                                        style="@style/TickoffChevron"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermFullScreen"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="锁屏亮屏"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="锁屏或息屏时亮屏弹出提醒"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermFullScreenState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="检查中" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermFullScreen"
+                                        style="@style/TickoffChevron"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermAutostart"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="厂商自启动"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="打开后，后台被清掉也会自动恢复服务"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermAutostartState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="去设置" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermAutostart"
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:lineSpacingExtra="2dp"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="14dp"
+                                    android:paddingBottom="12dp"
+                                    android:text="小米、华为、三星等机型可能还需要在系统的「自启动」或「电池」设置里允许后台运行。"
+                                    android:textColor="@color/textTertiary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="18dp"
+                                android:layout_marginBottom="8dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingLeft="4dp"
+                                android:paddingRight="4dp">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="手环权限"
+                                    android:textColor="@color/text"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvPermBandHeaderState"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="检查中"
+                                    android:textColor="@color/textSecondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_sheet_group"
+                                android:clipToOutline="true"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermDeviceManager"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="设备管理"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="允许手机端管理手环提醒"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermDeviceManagerState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="检查中" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermDeviceManager"
+                                        style="@style/TickoffChevron"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnPermBandNotify"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="62dp"
+                                    android:background="@drawable/bg_row"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="12dp"
+                                    android:paddingBottom="10dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:text="手环通知"
+                                            android:textColor="@color/text"
+                                            android:textSize="15sp" />
+
+                                        <TextView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="3dp"
+                                            android:text="允许手机端向手环推送提醒"
+                                            android:textColor="@color/textTertiary"
+                                            android:textSize="11sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/tvPermBandNotifyState"
+                                        style="@style/TickoffRowValue"
+                                        android:text="检查中" />
+
+                                    <ImageView
+                                        android:id="@+id/chevPermBandNotify"
+                                        style="@style/TickoffChevron"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 提醒抽屉 -->
+                        <LinearLayout
+                            android:id="@+id/detailReminder"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:id="@+id/reminderCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    style="@style/TickoffSheetSection"
+                                    android:layout_marginTop="2dp"
+                                    android:text="离线提醒" />
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_sheet_group"
+                                    android:clipToOutline="true"
+                                    android:orientation="vertical">
+
+                                    <LinearLayout
+                                        android:id="@+id/rowOfflineBanner"
+                                        style="@style/TickoffRow">
+
+                                        <TextView
+                                            style="@style/TickoffRowLabel"
+                                            android:text="手环离线时悬浮横幅" />
+
+                                        <androidx.appcompat.widget.SwitchCompat
+                                            android:id="@+id/switchOfflineBanner"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:clickable="true"
+                                            android:focusable="true"
+                                            app:thumbTint="@color/switch_thumb_tint"
+                                            app:trackTint="@color/switch_track_tint" />
+                                    </LinearLayout>
+
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="1dp"
+                                        android:layout_marginLeft="14dp"
+                                        android:background="@color/cardStroke" />
+
+                                    <LinearLayout
+                                        android:id="@+id/rowOfflineVibrate"
+                                        style="@style/TickoffRow">
+
+                                        <TextView
+                                            style="@style/TickoffRowLabel"
+                                            android:text="手环离线时震动" />
+
+                                        <androidx.appcompat.widget.SwitchCompat
+                                            android:id="@+id/switchOfflineVibrate"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:clickable="true"
+                                            android:focusable="true"
+                                            app:thumbTint="@color/switch_thumb_tint"
+                                            app:trackTint="@color/switch_track_tint" />
+                                    </LinearLayout>
+
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="1dp"
+                                        android:layout_marginLeft="14dp"
+                                        android:background="@color/cardStroke" />
+
+                                    <TextView
+                                        android:id="@+id/tvOfflineHint"
+                                        style="@style/TickoffHint"
+                                        android:layout_marginTop="0dp"
+                                        android:paddingLeft="14dp"
+                                        android:paddingTop="10dp"
+                                        android:paddingRight="14dp"
+                                        android:paddingBottom="12dp"
+                                        android:text="离线开关仅在手环未连接时生效；关闭悬浮横幅后提醒仍在通知栏，不会弹系统横幅通知。" />
+                                </LinearLayout>
+
+                                <TextView
+                                    style="@style/TickoffSheetSection"
+                                    android:layout_marginTop="18dp"
+                                    android:text="震动" />
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_sheet_group"
+                                    android:clipToOutline="true"
+                                    android:orientation="vertical">
+
+                                    <LinearLayout
+                                        android:id="@+id/btnVibrateDuration"
+                                        style="@style/TickoffRow">
+
+                                        <TextView
+                                            style="@style/TickoffRowLabel"
+                                            android:text="震动时长" />
+
+                                        <TextView
+                                            android:id="@+id/tvVibrateDurationValue"
+                                            style="@style/TickoffRowValue"
+                                            android:text="不停止" />
+
+                                        <ImageView
+                                            style="@style/TickoffChevron" />
+                                    </LinearLayout>
+
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="1dp"
+                                        android:layout_marginLeft="14dp"
+                                        android:background="@color/cardStroke" />
+
+                                    <LinearLayout
+                                        android:id="@+id/btnVibrateMode"
+                                        style="@style/TickoffRow">
+
+                                        <TextView
+                                            style="@style/TickoffRowLabel"
+                                            android:text="震动模式" />
+
+                                        <TextView
+                                            android:id="@+id/tvVibrateModeValue"
+                                            style="@style/TickoffRowValue"
+                                            android:text="强（默认）" />
+
+                                        <ImageView
+                                            style="@style/TickoffChevron" />
+                                    </LinearLayout>
+
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="1dp"
+                                        android:layout_marginLeft="14dp"
+                                        android:background="@color/cardStroke" />
+
+                                    <TextView
+                                        android:id="@+id/tvVibrateHint"
+                                        style="@style/TickoffHint"
+                                        android:layout_marginTop="0dp"
+                                        android:paddingLeft="14dp"
+                                        android:paddingTop="10dp"
+                                        android:paddingRight="14dp"
+                                        android:paddingBottom="12dp"
+                                        android:text="默认一直震动，直到点「完成」「稍后」或「退出」。震动模式只改提醒时的手感（强 / 轻柔 / 间歇）。" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 表盘抽屉 -->
+                        <LinearLayout
+                            android:id="@+id/detailWatch"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:id="@+id/watchCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_sheet_group"
+                                android:clipToOutline="true"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:id="@+id/btnWatchFont"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="字体" />
+
+                                    <TextView
+                                        android:id="@+id/tvWatchFontValue"
+                                        style="@style/TickoffRowValue"
+                                        android:text="Chillax" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:id="@+id/dividerFont"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnWatchFontSize"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="字号" />
+
+                                    <TextView
+                                        android:id="@+id/tvWatchFontSizeValue"
+                                        style="@style/TickoffRowValue"
+                                        android:text="155px" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnWatchFontGap"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="行距" />
+
+                                    <TextView
+                                        android:id="@+id/tvWatchFontGapValue"
+                                        style="@style/TickoffRowValue"
+                                        android:text="标准" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnWatchDate"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="日期" />
+
+                                    <TextView
+                                        android:id="@+id/tvWatchDateValue"
+                                        style="@style/TickoffRowValue"
+                                        android:text="标准" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnBandColor"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="色带颜色" />
+
+                                    <View
+                                        android:id="@+id/bandColorDot"
+                                        android:layout_width="12dp"
+                                        android:layout_height="12dp"
+                                        android:layout_marginRight="8dp" />
+
+                                    <TextView
+                                        android:id="@+id/tvBandColorValue"
+                                        style="@style/TickoffRowValue"
+                                        android:text="#202020" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <TextView
+                                    android:id="@+id/tvWatchHint"
+                                    style="@style/TickoffHint"
+                                    android:layout_marginTop="0dp"
+                                    android:paddingLeft="14dp"
+                                    android:paddingTop="10dp"
+                                    android:paddingRight="14dp"
+                                    android:paddingBottom="12dp"
+                                    android:text="只改表盘大号时间的字体、字号、行距和日期位置。色带颜色是上拉/下拉露出的底色，文字按亮度自动切黑/白。" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 测试与诊断抽屉 -->
+                        <LinearLayout
+                            android:id="@+id/detailDiag"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:id="@+id/diagCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_sheet_group"
+                                android:clipToOutline="true"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:id="@+id/btnWearNotify"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="发送穿戴通知" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnScheduledNotify"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="1 分钟后测试提醒" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnLaunchTest"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="测试拉起手环" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginLeft="14dp"
+                                    android:background="@color/cardStroke" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnDiagClock"
+                                    style="@style/TickoffRow">
+
+                                    <TextView
+                                        style="@style/TickoffRowLabel"
+                                        android:text="诊断系统时钟" />
+
+                                    <ImageView
+                                        style="@style/TickoffChevron" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <TextView
+                                style="@style/TickoffHint"
+                                android:layout_marginTop="12dp"
+                                android:paddingLeft="4dp"
+                                android:paddingRight="4dp"
+                                android:text="「1 分钟后测试提醒」会用第一个启用的习惯跑一次提醒链路（手机通知 + 拉起手环提醒页），即使这个习惯今天已经完成过也照常提醒；测试里点完成/稍后不会写真实完成状态。" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.tickoff.app.MaxHeightScrollView>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ==================== 底部导航 ==================== -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/cardStroke" />
+
+    <LinearLayout
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:background="@color/bg"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/tabStatus"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_row"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_tab_status"
+                android:tint="@color/tab_tint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:duplicateParentState="true"
+                android:text="状态"
+                android:textColor="@color/tab_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabHabits"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_row"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_tab_habits"
+                android:tint="@color/tab_tint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:duplicateParentState="true"
+                android:text="习惯"
+                android:textColor="@color/tab_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabStats"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_row"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_tab_stats"
+                android:tint="@color/tab_tint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:duplicateParentState="true"
+                android:text="统计"
+                android:textColor="@color/tab_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabSettings"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_row"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_tab_settings"
+                android:tint="@color/tab_tint" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:duplicateParentState="true"
+                android:text="设置"
+                android:textColor="@color/tab_text"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

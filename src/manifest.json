@@ -1,0 +1,55 @@
+{
+  "package": "com.tickoff.app",
+  "name": "tiktik",
+  "versionName": "0.4.371",
+  "versionCode": 375,
+  "minPlatformVersion": 1000,
+  "icon": "/common/logo-tiktik-round.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.app"
+    },
+    {
+      "name": "system.device"
+    },
+    {
+      "name": "system.vibrator"
+    },
+    {
+      "name": "system.alarm"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.interconnect"
+    },
+    {
+      "name": "system.brightness"
+    }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 212
+  },
+  "router": {
+    "entry": "pages/focus",
+    "pages": {
+      "pages/focus": {
+        "component": "focus"
+      },
+      "pages/settings": {
+        "component": "settings"
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# Dependencies / build outputs
+node_modules/
+build/
+dist/
+packages/
+.gradle/
+.kotlin/
+local.properties
+
+# Signing keys / certificates (never commit)
+sign/
+phone-app/keystore/
+*.jks
+*.keystore
+*.pem
+*.p12
+*.pfx
+
+# IDE / OS / logs
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+.nyc_output/
+coverage/
+logs/
