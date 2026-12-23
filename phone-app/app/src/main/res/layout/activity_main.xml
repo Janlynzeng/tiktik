@@ -1169,34 +1169,45 @@
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- 0.5.33：版本号放回设置页底部居中 -->
+                        <!-- 0.5.38：独立「检查更新」圆角卡片 -->
+                        <LinearLayout
+                            android:id="@+id/entryCheckUpdate"
+                            android:layout_width="match_parent"
+                            android:layout_height="60dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/habit_card_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingLeft="16dp"
+                            android:paddingRight="12dp">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="检查更新"
+                                android:textColor="@color/text"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <ImageView
+                                style="@style/TickoffChevron" />
+                        </LinearLayout>
+
+                        <!-- 0.5.38：版本号放大，放在更新卡片下方居中 -->
                         <TextView
                             android:id="@+id/tvVersion"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="28dp"
+                            android:layout_marginTop="24dp"
+                            android:fontFamily="sans-serif-medium"
                             android:gravity="center"
-                            android:text="tiktik · 0.5.33"
-                            android:textColor="@color/textTertiary"
-                            android:textSize="11sp" />
-
-                        <!-- 0.5.37：设置页手动检查更新入口 -->
-                        <TextView
-                            android:id="@+id/tvCheckUpdate"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="4dp"
-                            android:background="?android:attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:paddingLeft="12dp"
-                            android:paddingTop="6dp"
-                            android:paddingRight="12dp"
-                            android:paddingBottom="6dp"
-                            android:text="检查更新"
+                            android:letterSpacing="0.02"
+                            android:text="tiktik · 0.5.37"
                             android:textColor="@color/textSecondary"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
                     </LinearLayout>
                 </ScrollView>
             </LinearLayout>

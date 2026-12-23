@@ -240,7 +240,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dividerFont: View
     private lateinit var tvWatchHint: TextView
     private var fontSettingRevealed = false
-    private lateinit var tvCheckUpdate: TextView
+    private lateinit var entryCheckUpdate: View
 
     // 0.5.37：启动自动检查 GitHub Releases 更新。
     private val currentVersionName: String by lazy {
@@ -413,7 +413,7 @@ class MainActivity : AppCompatActivity() {
         habitScroll.viewTreeObserver.addOnGlobalLayoutListener { updateHabitScrollbar() }
         tvHabitSummary = findViewById(R.id.tvHabitSummary)
         tvVersion = findViewById(R.id.tvVersion)
-        tvCheckUpdate = findViewById(R.id.tvCheckUpdate)
+        entryCheckUpdate = findViewById(R.id.entryCheckUpdate)
         monthCalendar = findViewById(R.id.monthCalendar)
         tvStatsTodayMonth = findViewById(R.id.tvStatsTodayMonth)
         tvStatsTodayDay = findViewById(R.id.tvStatsTodayDay)
@@ -587,7 +587,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.entryDiag).setOnClickListener {
             openSettingsSubpage("diag")
         }
-        tvCheckUpdate.setOnClickListener { manualCheckForUpdate() }
+        entryCheckUpdate.setOnClickListener { manualCheckForUpdate() }
         findViewById<TextView>(R.id.btnSettingsClose).setOnClickListener {
             closeSettingsSubpage()
         }

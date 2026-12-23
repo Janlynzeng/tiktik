@@ -6,7 +6,7 @@
 
 [中文说明](README.md) · [Download latest release](https://github.com/Janlynzeng/tiktik/releases/latest)
 
-Current version: **Phone 0.5.37** / **Band 0.4.371**
+Current version: **Phone 0.5.38** / **Band 0.4.371**
 
 tiktik is a daily habit reminder: configure habits and reminder times on your Android phone, and get reminded on time. Paired with the tiktik quick app on a Xiaomi wearable, reminders are synced to your wrist, vibrate directly on the watch face, and support Done / Snooze / Skip, a habit library, watch-face customization, and queued reminders.
 
@@ -42,7 +42,7 @@ Download from **[Releases](https://github.com/Janlynzeng/tiktik/releases/latest)
 
 | File | Description |
 | --- | --- |
-| `tiktik-phone-0.5.37.apk` | Android phone app (Android 8.0+) |
+| `tiktik-phone-0.5.38.apk` | Android phone app (Android 8.0+) |
 | `tiktik-band-0.4.371.rpk` | Xiaomi Vela quick app for the band |
 
 ### Phone app

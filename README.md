@@ -6,7 +6,7 @@
 
 [English README](README.en.md) · [下载最新版本](https://github.com/Janlynzeng/tiktik/releases/latest)
 
-当前版本：**手机 0.5.37** / **手环 0.4.371**
+当前版本：**手机 0.5.38** / **手环 0.4.371**
 
 tiktik 是一个「每日习惯提醒」小工具：在手机上配置习惯和提醒时间，到点由 Android 手机提醒；配合小米穿戴设备上的 tiktik 手环端，可以把提醒同步到手腕，在表盘直接震动，并支持完成 / 稍后 / 跳过、习惯库、表盘自定义和排队提醒。
 
@@ -42,7 +42,7 @@ tiktik 是一个「每日习惯提醒」小工具：在手机上配置习惯和�
 
 | 文件 | 说明 |
 | --- | --- |
-| `tiktik-phone-0.5.37.apk` | 手机端安装包（Android 8.0+） |
+| `tiktik-phone-0.5.38.apk` | 手机端安装包（Android 8.0+） |
 | `tiktik-band-0.4.371.rpk` | 手环端安装包（Xiaomi Vela 快应用） |
 
 ### 手机端安装
