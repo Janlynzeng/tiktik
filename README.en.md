@@ -19,7 +19,7 @@ tiktik is a daily habit reminder: configure habits and reminder times on your An
 - Reminder protection: automatic repeat while a reminder is unhandled; Done / Snooze / Don't remind from the phone.
 - Stats: check-in calendar plus per-habit metrics (current streak / total completed / longest streak).
 - Permissions & sync: in-app checks for phone and band permissions, config version and delivery status, manual sync.
-- 4 tabs: Status / Habits / Stats / Settings. The tiktik wordmark on the Status page is draggable with a bouncy spring-back animation; long-press the title bar for 5 seconds to show / hide the watch font setting (easter egg).
+- 4 tabs: Status / Habits / Stats / Settings. The tiktik wordmark on the Status page is draggable with a bouncy spring-back animation.
 - No account required; habit data stays on the device. The anonymous install-counter endpoint in this build is still a placeholder, so no network request is sent.
 
 **Band app (Xiaomi Vela quick app)**
@@ -56,16 +56,16 @@ Download from **[Releases](https://github.com/Janlynzeng/tiktik/releases/latest)
 3. To pair with the band: make sure Mi Fitness is connected to the band → tap "连接手环" (Connect band) on the Status page → grant permissions → tap "手动同步配置到手环" (Sync config to band).
 
 ### Band app
-The band app is an `.rpk` quick app package. Installation depends on your device / OS version:
-1. Copy `tiktik-band-0.4.371.rpk` to the phone storage `/sdcard/rpk/` (e.g. via a file manager or `adb push tiktik-band-0.4.371.rpk /sdcard/rpk/`), then install it from the band / companion app's local-install entry;
-2. Or connect the band with **AIoT-IDE** and install the local `.rpk`.
+The band app is an `.rpk` quick app package. Currently it needs to be installed on your Xiaomi wearable with the open-source tool **[AstroBox](https://github.com/AstralSightStudios/AstroBox-NG)** ([Releases](https://github.com/AstralSightStudios/AstroBox-NG/releases), licensed under AGPL-3.0):
+1. Install AstroBox on your phone or computer (Android APK, Windows, macOS and Linux builds are available from Releases; website: <https://astrobox.online>);
+2. Follow AstroBox's instructions to enable Bluetooth debugging on the band and connect it (keep the band connected in Mi Fitness);
+3. Use AstroBox's local install option to install the downloaded `tiktik-band-0.4.371.rpk`.
 
-> If developer mode / third-party quick-app installation is not enabled on your band, the band package may not install; the phone app still works as a standalone reminder. The band app has no network access and receives configuration from the phone through the wearable SDK.
+> Installing third-party quick apps requires device support and the corresponding debugging feature to be enabled. If it cannot be installed, the phone app still works as a standalone reminder. The band app has no network access and receives configuration from the phone through the wearable SDK.
 
 ## Tips
 
 - You can drag the tiktik wordmark on the Status page; it springs back when released.
-- Long-press the Status page title bar for 5 seconds to reveal / hide the watch font setting.
 - Band reminder screen: pull down fully and hold ~1.3 s until the ring fills = Done; pull up and release = Snooze (choose 5/10/20/30/40/50/60 min); pull up fully and hold 2 s = Skip.
 - If the band is offline when you tap Snooze on the phone, the snooze is queued and fires at the original `until` time when the band reconnects.
 - Swipe left/right on the Stats page to switch between Check-in calendar and Habit stats.
@@ -123,7 +123,7 @@ LICENSE                 MIT License
 Yes — phone notifications, banner and vibration all work on their own. Band integration requires installing the band rpk as well and pairing.
 
 **Why can't I install the band rpk?**
-Local rpk installation support varies by Xiaomi wearable model / firmware; it requires allowing third-party quick apps (developer debugging) or installing via AIoT-IDE. Make sure your device firmware supports Vela quick apps.
+Third-party quick-app installation support varies by Xiaomi wearable model / firmware; you need to allow third-party quick apps (Bluetooth debugging) and install via [AstroBox](https://github.com/AstralSightStudios/AstroBox-NG). Make sure your device firmware supports Vela quick apps.
 
 **I don't get reminders on the phone.**
 Open Settings → permission check and make sure notifications, exact alarms, battery optimization and autostart (plus overlay / full-screen notification) are enabled. Some ColorOS / MIUI / Huawei ROMs also require manually allowing background running in the system battery settings.
