@@ -1,5 +1,6 @@
 package com.tickoff.app
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -10,7 +11,7 @@ import java.net.URL
 /** 0.5.37：GitHub Releases 更新检查与下载。 */
 object UpdateChecker {
     private const val REPO = "Janlynzeng/tiktik"
-    private const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
+    private const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases?per_page=5"
     private const val USER_AGENT = "tiktik-android"
 
     data class Asset(
@@ -30,7 +31,7 @@ object UpdateChecker {
 
     /** 同步请求 GitHub Releases API，必须在后台线程调用。 */
     fun fetchLatest(): Release {
-        val conn = (URL(LATEST_URL).openConnection() as HttpURLConnection).apply {
+        val conn = (URL(RELEASES_URL).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 12000
             instanceFollowRedirects = true
@@ -41,40 +42,62 @@ object UpdateChecker {
             val code = conn.responseCode
             if (code != 200) throw IOException("HTTP $code")
             val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val obj = JSONObject(text)
-            val tag = obj.optString("tag_name", "").trim()
-            val version = tag.removePrefix("v").ifBlank {
-                obj.optString("name", "").trim().removePrefix("v")
+            val array = JSONArray(text)
+            val stableReleases = mutableListOf<JSONObject>()
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                if (obj.optBoolean("draft", false) || obj.optBoolean("prerelease", false)) continue
+                stableReleases.add(obj)
             }
-            if (version.isBlank()) throw IOException("发布版本为空")
-            val assets = mutableListOf<Asset>()
-            val arr = obj.optJSONArray("assets")
-            if (arr != null) {
-                for (i in 0 until arr.length()) {
-                    val a = arr.optJSONObject(i) ?: continue
-                    val name = a.optString("name", "")
-                    val url = a.optString("browser_download_url", "")
-                    if (name.isBlank() || url.isBlank()) continue
-                    assets.add(Asset(name, url, a.optLong("size", 0L)))
-                }
-            }
-            val phone = assets.firstOrNull {
-                it.name.startsWith("tiktik-phone-") && it.name.endsWith(".apk", ignoreCase = true)
-            }
-            val band = assets.firstOrNull {
-                it.name.startsWith("tiktik-band-") && it.name.endsWith(".rpk", ignoreCase = true)
-            }
-            return Release(
-                tag = tag.ifBlank { "v$version" },
-                version = version,
-                notes = obj.optString("body", "").trim(),
-                htmlUrl = obj.optString("html_url", ""),
-                phoneAsset = phone,
-                bandAsset = band
+            if (stableReleases.isEmpty()) throw IOException("没有可用的发布版本")
+            val latest = parseRelease(stableReleases.first())
+            if (latest.version.isBlank()) throw IOException("发布版本为空")
+            val previous = stableReleases.drop(1).firstOrNull()?.let { parseRelease(it) }
+            return latest.copy(
+                bandAsset = changedBandAsset(latest.bandAsset, previous?.bandAsset)
             )
         } finally {
             conn.disconnect()
         }
+    }
+
+    private fun parseRelease(obj: JSONObject): Release {
+        val tag = obj.optString("tag_name", "").trim()
+        val version = tag.removePrefix("v").ifBlank {
+            obj.optString("name", "").trim().removePrefix("v")
+        }
+        val assets = mutableListOf<Asset>()
+        val arr = obj.optJSONArray("assets")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val a = arr.optJSONObject(i) ?: continue
+                val name = a.optString("name", "")
+                val url = a.optString("browser_download_url", "")
+                if (name.isBlank() || url.isBlank()) continue
+                assets.add(Asset(name, url, a.optLong("size", 0L)))
+            }
+        }
+        val phone = assets.firstOrNull {
+            it.name.startsWith("tiktik-phone-") && it.name.endsWith(".apk", ignoreCase = true)
+        }
+        val band = assets.firstOrNull {
+            it.name.startsWith("tiktik-band-") && it.name.endsWith(".rpk", ignoreCase = true)
+        }
+        return Release(
+            tag = tag.ifBlank { "v$version" },
+            version = version,
+            notes = obj.optString("body", "").trim(),
+            htmlUrl = obj.optString("html_url", ""),
+            phoneAsset = phone,
+            bandAsset = band
+        )
+    }
+
+    /** 手环端本次没有更新时（与上一版 Release 的 rpk 文件名/版本相同）不提供下载。 */
+    private fun changedBandAsset(current: Asset?, previous: Asset?): Asset? {
+        if (current == null) return null
+        if (previous == null) return current
+        return if (current.name.equals(previous.name, ignoreCase = true)) null else current
     }
 
     /** 比较版本号（按数字段，每段缺省为 0），latest > current 返回 true。 */

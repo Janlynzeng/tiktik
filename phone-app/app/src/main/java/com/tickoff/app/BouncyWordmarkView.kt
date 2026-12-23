@@ -374,7 +374,7 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
                 val phase = bounceT * (2f * Math.PI.toFloat() * 3.4f)
                 rot = sin(phase) * 11f
                 dx = sin(phase) * dp(2.5f)
-                dy = -abs(sin(phase)) * dp(4.5f)
+                dy = -abs(sin(phase)) * dp(2.2f)
                 pop = 1f + 0.025f * (0.5f + 0.5f * sin(phase * 2f))
                 defX = 1f - 0.03f * sin(phase)
                 defY = 1f + 0.03f * sin(phase)
