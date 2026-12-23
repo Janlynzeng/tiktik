@@ -65,7 +65,6 @@ The band app is an `.rpk` quick app package. **It currently only works on Xiaomi
 
 ## Tips
 
-- You can drag the tiktik wordmark on the Status page; it springs back when released.
 - Band reminder screen: pull down fully and hold ~1.3 s until the ring fills = Done; pull up and release = Snooze (choose 5/10/20/30/40/50/60 min); pull up fully and hold 2 s = Skip.
 - If the band is offline when you tap Snooze on the phone, the snooze is queued and fires at the original `until` time when the band reconnects.
 - Swipe left/right on the Stats page to switch between Check-in calendar and Habit stats.
