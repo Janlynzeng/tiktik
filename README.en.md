@@ -32,7 +32,7 @@ tiktik is a daily habit reminder: configure habits and reminder times on your An
 ## Compatibility
 
 - **Phone app**: Android 8.0 (API 26) and above; adapted for Android 15 edge-to-edge and common Chinese ROM permission flows.
-- **Band app**: Xiaomi wearables running Xiaomi Vela quick apps that allow installing third-party quick apps (development device codename `PLB110`, Xiaomi band). Requires the Xiaomi Mi Fitness ("小米运动健康") app paired with the band.
+- **Band app**: currently **only works on Xiaomi Smart Band 11** (development and test device codename `PLB110`). Requires the Xiaomi Mi Fitness ("小米运动健康") app paired with the band.
 - Phone and band communicate through the Xiaomi wearable SDK and require a matching package name and signing certificate. The phone APK also works standalone as a phone-only reminder.
 
 ## Download & Install
@@ -56,12 +56,12 @@ Download from **[Releases](https://github.com/Janlynzeng/tiktik/releases/latest)
 3. To pair with the band: make sure Mi Fitness is connected to the band → tap "连接手环" (Connect band) on the Status page → grant permissions → tap "手动同步配置到手环" (Sync config to band).
 
 ### Band app
-The band app is an `.rpk` quick app package. Currently it needs to be installed on your Xiaomi wearable with the open-source tool **[AstroBox](https://github.com/AstralSightStudios/AstroBox-NG)** ([Releases](https://github.com/AstralSightStudios/AstroBox-NG/releases), licensed under AGPL-3.0):
+The band app is an `.rpk` quick app package. **It currently only works on Xiaomi Smart Band 11** and needs to be installed with the open-source tool **[AstroBox](https://github.com/AstralSightStudios/AstroBox-NG)** ([Releases](https://github.com/AstralSightStudios/AstroBox-NG/releases), licensed under AGPL-3.0):
 1. Install AstroBox on your phone or computer (Android APK, Windows, macOS and Linux builds are available from Releases; website: <https://astrobox.online>);
 2. Follow AstroBox's instructions to enable Bluetooth debugging on the band and connect it (keep the band connected in Mi Fitness);
 3. Use AstroBox's local install option to install the downloaded `tiktik-band-0.4.371.rpk`.
 
-> Installing third-party quick apps requires device support and the corresponding debugging feature to be enabled. If it cannot be installed, the phone app still works as a standalone reminder. The band app has no network access and receives configuration from the phone through the wearable SDK.
+> The band app currently only supports Xiaomi Smart Band 11; other devices are not yet supported. Installing third-party quick apps requires device support and the corresponding debugging feature to be enabled. If it cannot be installed, the phone app still works as a standalone reminder. The band app has no network access and receives configuration from the phone through the wearable SDK.
 
 ## Tips
 
@@ -123,7 +123,7 @@ LICENSE                 MIT License
 Yes — phone notifications, banner and vibration all work on their own. Band integration requires installing the band rpk as well and pairing.
 
 **Why can't I install the band rpk?**
-Third-party quick-app installation support varies by Xiaomi wearable model / firmware; you need to allow third-party quick apps (Bluetooth debugging) and install via [AstroBox](https://github.com/AstralSightStudios/AstroBox-NG). Make sure your device firmware supports Vela quick apps.
+The band app currently only supports Xiaomi Smart Band 11 and is not available on other models yet; on Xiaomi Smart Band 11, install it via [AstroBox](https://github.com/AstralSightStudios/AstroBox-NG) with Bluetooth debugging / third-party quick apps enabled.
 
 **I don't get reminders on the phone.**
 Open Settings → permission check and make sure notifications, exact alarms, battery optimization and autostart (plus overlay / full-screen notification) are enabled. Some ColorOS / MIUI / Huawei ROMs also require manually allowing background running in the system battery settings.

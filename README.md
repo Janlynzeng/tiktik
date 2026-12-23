@@ -32,7 +32,7 @@ tiktik 是一个「每日习惯提醒」小工具：在手机上配置习惯和�
 ## 兼容性
 
 - **手机端**：Android 8.0（API 26）及以上；已适配 Android 15 edge-to-edge 与国产 ROM 权限引导。
-- **手环端**：运行 Xiaomi Vela 快应用、支持安装第三方快应用的小米穿戴设备（开发与测试设备代号 `PLB110`，小米手环设备）；需要在手机上安装并登录「小米运动健康」且已连接手环。
+- **手环端**：目前**仅支持并在小米手环 11 上使用**（开发与测试设备代号 `PLB110`）；需要在手机上安装并登录「小米运动健康」且已连接手环。
 - 手机端与手环端通过小米穿戴 SDK 通信，需要**包名和签名证书匹配**；仅安装 APK 也可作为纯手机提醒使用。
 
 ## 下载与安装
@@ -56,12 +56,12 @@ tiktik 是一个「每日习惯提醒」小工具：在手机上配置习惯和�
 3. 需要手环联动时：确认「小米运动健康」已连接手环 → 在 tiktik 状态页点「连接手环」→ 按提示授权 → 点「手动同步配置到手环」。
 
 ### 手环端安装
-手环端是 `.rpk` 快应用包，目前需要通过开源工具 **[AstroBox](https://github.com/AstralSightStudios/AstroBox-NG)**（[Releases 下载](https://github.com/AstralSightStudios/AstroBox-NG/releases)，以 AGPL-3.0 开源）安装到小米穿戴设备：
+手环端是 `.rpk` 快应用包，**目前只能在小米手环 11 上使用**，需要通过开源工具 **[AstroBox](https://github.com/AstralSightStudios/AstroBox-NG)**（[Releases 下载](https://github.com/AstralSightStudios/AstroBox-NG/releases)，以 AGPL-3.0 开源）安装：
 1. 在手机或电脑上安装 AstroBox（Android APK 以及 Windows / macOS / Linux 版本可从 Releases 下载；官网：<https://astrobox.online>）；
 2. 按 AstroBox 的指引开启手环的蓝牙调试并连接手环（保持「小米运动健康」与手环已连接）；
 3. 在 AstroBox 中选择本地安装，选取下载的 `tiktik-band-0.4.371.rpk` 安装。
 
-> 安装第三方快应用需要设备支持并开启相应调试功能；如果无法安装，手机端仍可独立使用提醒功能。手环端没有联网能力，安装后由手机通过穿戴 SDK 下发配置。
+> 手环端目前仅支持小米手环 11；其他设备暂未适配。安装第三方快应用需要设备支持并开启相应调试功能；如果无法安装，手机端仍可独立使用提醒功能。手环端没有联网能力，安装后由手机通过穿戴 SDK 下发配置。
 
 ## 使用提示
 
@@ -123,7 +123,7 @@ LICENSE                  MIT 许可证
 可以，纯手机提醒 + 通知 + 悬浮横幅 / 震动都可用；手环联动需要额外安装手环端 rpk 并配对。
 
 **Q：为什么手环端装不上？**
-不同小米穿戴设备 / 固件对安装第三方快应用的支持不同，需要允许安装第三方快应用（蓝牙调试）并使用 [AstroBox](https://github.com/AstralSightStudios/AstroBox-NG) 安装；请确认系统版本支持 Vela 快应用。
+手环端目前仅支持小米手环 11，其他型号暂不可用；在小米手环 11 上需要通过 [AstroBox](https://github.com/AstralSightStudios/AstroBox-NG) 安装，并开启蓝牙调试 / 允许安装第三方快应用。
 
 **Q：手机收不到提醒？**
 请在设置 → 权限检查中确认通知、精确闹钟、电池优化、自启动（以及悬浮窗 / 全屏通知）均已开启；部分 ColorOS / MIUI / 华为系统还需要在系统管家 / 电池设置中手动允许后台运行。
