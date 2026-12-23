@@ -35,6 +35,13 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
     /** 按住字标不动满 5 秒时回调（保留长按标题栏 5 秒的字体彩蛋）。 */
     var onStillHold: (() -> Unit)? = null
 
+    /** 0.5.37：轻点字标（未拖动）时回调，用于打开更新弹窗。 */
+    var onUpdateTap: (() -> Unit)? = null
+
+    /** 0.5.37：发现新版本时让字标像闹钟响了一样持续左右摇晃弹跳。 */
+    private var updateBouncing = false
+    private var bounceT = 0f
+
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
 
@@ -90,6 +97,8 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
     private var fingerVx = 0f
     private var fingerVy = 0f
     private var moved = false
+    private var downTime = 0L
+    private var holdFired = false
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val choreographer by lazy { Choreographer.getInstance() }
@@ -97,7 +106,10 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
     private var lastFrameNanos = 0L
 
     private val holdRunnable = Runnable {
-        if (dragging && !moved) onStillHold?.invoke()
+        if (dragging && !moved) {
+            holdFired = true
+            onStillHold?.invoke()
+        }
     }
 
     init {
@@ -147,6 +159,9 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
         dragging = false
         activePointer = -1
         moved = false
+        holdFired = false
+        updateBouncing = false
+        bounceT = 0f
         dx = 0f
         dy = 0f
         vx = 0f
@@ -167,6 +182,20 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
         fingerVy = 0f
         lastFrameNanos = 0L
         invalidate()
+    }
+
+    fun setUpdateBouncing(enabled: Boolean) {
+        if (updateBouncing == enabled) {
+            if (enabled && !frameScheduled) startFrames()
+            return
+        }
+        updateBouncing = enabled
+        if (enabled) {
+            bounceT = 0f
+            startFrames()
+        } else if (!dragging) {
+            snapRest()
+        }
     }
 
     private fun isHit(tx: Float, ty: Float): Boolean {
@@ -224,6 +253,8 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
                 activePointer = event.getPointerId(0)
                 dragging = true
                 moved = false
+                holdFired = false
+                downTime = event.eventTime
                 grabDx = dx
                 grabDy = dy
                 downX = event.x
@@ -276,6 +307,9 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
                 if (!dragging) return false
                 removeCallbacks(holdRunnable)
                 parent?.requestDisallowInterceptTouchEvent(false)
+                val wasTap = event.actionMasked == MotionEvent.ACTION_UP &&
+                    !moved && !holdFired &&
+                    (event.eventTime - downTime) <= 450L
                 dragging = false
                 activePointer = -1
                 if (event.actionMasked == MotionEvent.ACTION_UP) {
@@ -291,6 +325,7 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
                 targetDefX = 1f
                 targetDefY = 1f
                 targetRot = 0f
+                if (wasTap) onUpdateTap?.invoke()
                 startFrames()
                 return true
             }
@@ -312,7 +347,7 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
         lastFrameNanos = frameTimeNanos
         step(dt)
         invalidate()
-        if (!dragging && isSettled()) {
+        if (!dragging && !updateBouncing && isSettled()) {
             snapRest()
             return
         }
@@ -333,6 +368,16 @@ class BouncyWordmarkView(context: Context) : View(context), Choreographer.FrameC
                 defY += defYv * h
                 rotVel += (-K_ROT_DRAG * (rot - targetRot) - C_ROT_DRAG * rotVel) * h
                 rot += rotVel * h
+            } else if (updateBouncing) {
+                // 新版本提醒：像闹钟响了一样快速左右摇晃 + 小幅上下弹跳。
+                bounceT += h
+                val phase = bounceT * (2f * Math.PI.toFloat() * 3.4f)
+                rot = sin(phase) * 11f
+                dx = sin(phase) * dp(2.5f)
+                dy = -abs(sin(phase)) * dp(4.5f)
+                pop = 1f + 0.025f * (0.5f + 0.5f * sin(phase * 2f))
+                defX = 1f - 0.03f * sin(phase)
+                defY = 1f + 0.03f * sin(phase)
             } else {
                 vx += (-K_POS * dx - C_POS * vx) * h
                 dx += vx * h

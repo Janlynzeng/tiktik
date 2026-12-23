@@ -9,8 +9,10 @@ import android.app.AlarmManager
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -18,12 +20,15 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.AlarmClock
+import android.provider.MediaStore
 import android.provider.Settings
 import android.text.InputFilter
 import android.text.InputType
@@ -48,6 +53,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -56,6 +62,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -66,6 +73,8 @@ import com.xiaomi.xms.wearable.auth.Permission
 import com.xiaomi.xms.wearable.node.Node
 import com.xiaomi.xms.wearable.node.NodeApi
 import com.xiaomi.xms.wearable.notify.NotifyApi
+import java.io.File
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -74,6 +83,9 @@ import kotlin.math.abs
 
 private const val FONT_SETTING_REVEAL_HOLD_MS = 5000L
 private const val PREF_FONT_SETTING_REVEALED = "font_setting_revealed"
+private const val PREF_UPDATE_IGNORED_VERSION = "update_ignored_version"
+private const val REQ_WRITE_STORAGE = 101
+private const val UPDATE_AUTO_CHECK_MIN_MS = 60_000L
 private const val MANUAL_OK_VISIBLE_MS = 3000L
 private const val MANUAL_WAIT_STALE_MS = 20000L
 private const val MANUAL_FAILED_VISIBLE_MS = 5 * 60_000L
@@ -228,6 +240,38 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dividerFont: View
     private lateinit var tvWatchHint: TextView
     private var fontSettingRevealed = false
+    private lateinit var tvCheckUpdate: TextView
+
+    // 0.5.37：启动自动检查 GitHub Releases 更新。
+    private val currentVersionName: String by lazy {
+        runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull().orEmpty()
+    }
+    private var latestRelease: UpdateChecker.Release? = null
+    private var ignoredUpdateVersion: String = ""
+    private var updateChecking = false
+    private var lastUpdateCheckAt = 0L
+    private var updateAttentionStopped = false
+    private var updateSheet: Dialog? = null
+    private var updateSheetVersion = ""
+    private var updateDownloading: String? = null
+    private var phoneDownloadProgress = -1
+    private var phoneDownloadStatus: String? = null
+    private var phoneDownloadFailed = false
+    private var bandDownloadProgress = -1
+    private var bandDownloadStatus: String? = null
+    private var bandDownloadFailed = false
+    private var pendingApkInstall = false
+    private var pendingBandDownload = false
+    private var phoneRowRefs: UpdateRowRefs? = null
+    private var bandRowRefs: UpdateRowRefs? = null
+
+    private data class UpdateRowRefs(
+        val button: TextView,
+        val progress: ProgressBar,
+        val status: TextView
+    )
 
     private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
     private val hmFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -369,6 +413,7 @@ class MainActivity : AppCompatActivity() {
         habitScroll.viewTreeObserver.addOnGlobalLayoutListener { updateHabitScrollbar() }
         tvHabitSummary = findViewById(R.id.tvHabitSummary)
         tvVersion = findViewById(R.id.tvVersion)
+        tvCheckUpdate = findViewById(R.id.tvCheckUpdate)
         monthCalendar = findViewById(R.id.monthCalendar)
         tvStatsTodayMonth = findViewById(R.id.tvStatsTodayMonth)
         tvStatsTodayDay = findViewById(R.id.tvStatsTodayDay)
@@ -423,9 +468,9 @@ class MainActivity : AppCompatActivity() {
         pageStats.onDragStarted = { btnStatsToday.visibility = View.GONE }
         applySegmentStyles()
         applyWindowInsets()
-        tvVersion.text = "tiktik · " + runCatching {
-            packageManager.getPackageInfo(packageName, 0).versionName
-        }.getOrNull().orEmpty()
+        tvVersion.text = "tiktik · $currentVersionName"
+        ignoredUpdateVersion = getSharedPreferences("tickoff", MODE_PRIVATE)
+            .getString(PREF_UPDATE_IGNORED_VERSION, "").orEmpty()
 
         fontSettingRevealed = getSharedPreferences("tickoff", MODE_PRIVATE)
             .getBoolean(PREF_FONT_SETTING_REVEALED, false)
@@ -542,6 +587,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.entryDiag).setOnClickListener {
             openSettingsSubpage("diag")
         }
+        tvCheckUpdate.setOnClickListener { manualCheckForUpdate() }
         findViewById<TextView>(R.id.btnSettingsClose).setOnClickListener {
             closeSettingsSubpage()
         }
@@ -601,6 +647,9 @@ class MainActivity : AppCompatActivity() {
         handler.post(uiRefresher)
         // 0.4.89：回到前台时主动查一次手环是否还在线，不再只信旧缓存。
         if (!connecting) refreshConnectionStatus(silent = true)
+        handlePendingApkInstallOnResume()
+        syncUpdateBounce()
+        maybeAutoCheckUpdate()
     }
 
     /** 后台服务报告断开/恢复时，同步更新状态页、按钮和权限摘要。 */
@@ -4075,6 +4124,15 @@ class MainActivity : AppCompatActivity() {
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
             appendLog(if (granted) "手机通知权限已授予" else "手机通知权限未授予（手机通知会受影响）")
             refreshPhonePermissionUi()
+        } else if (requestCode == REQ_WRITE_STORAGE) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            val shouldStart = pendingBandDownload
+            pendingBandDownload = false
+            if (shouldStart) {
+                if (granted) startUpdateDownload("band")
+                else toast("未获得存储权限，无法保存到 Downloads")
+            }
         }
     }
 
@@ -4355,6 +4413,7 @@ class MainActivity : AppCompatActivity() {
         val overlay = BouncyWordmarkView(this)
         overlay.bindHomeView(home)
         overlay.onStillHold = { revealRunnable.run() }
+        overlay.onUpdateTap = { onWordmarkTapped() }
         container.addView(
             overlay,
             FrameLayout.LayoutParams(
@@ -4382,6 +4441,7 @@ class MainActivity : AppCompatActivity() {
             if (index == 0) {
                 overlay.visibility = View.VISIBLE
                 overlay.post { overlay.updateHome() }
+                syncUpdateBounce()
             } else {
                 overlay.settleImmediately()
                 overlay.visibility = View.GONE
@@ -4525,6 +4585,619 @@ class MainActivity : AppCompatActivity() {
         tvSettingsPermissionSummary.setTextColor(
             if (phonePermissionMissing > 0 || bandBright) bright else calm
         )
+    }
+
+    // ===== 0.5.37：GitHub Releases 自动更新 =====
+
+    private fun maybeAutoCheckUpdate() {
+        if (updateChecking) return
+        val now = SystemClock.elapsedRealtime()
+        if (lastUpdateCheckAt != 0L && now - lastUpdateCheckAt < UPDATE_AUTO_CHECK_MIN_MS) return
+        checkForUpdate(manual = false)
+    }
+
+    private fun manualCheckForUpdate() {
+        if (updateChecking) {
+            toast("正在检查更新…")
+            return
+        }
+        toast("正在检查更新…")
+        lastUpdateCheckAt = SystemClock.elapsedRealtime()
+        checkForUpdate(manual = true)
+    }
+
+    private fun checkForUpdate(manual: Boolean) {
+        if (updateChecking) return
+        updateChecking = true
+        lastUpdateCheckAt = SystemClock.elapsedRealtime()
+        Thread({
+            val result = runCatching { UpdateChecker.fetchLatest() }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                updateChecking = false
+                val release = result.getOrNull()
+                if (release == null) {
+                    if (manual) {
+                        val err = result.exceptionOrNull()?.message
+                        toast(
+                            if (err.isNullOrBlank()) "检查更新失败，请检查网络连接"
+                            else "检查更新失败：$err"
+                        )
+                    }
+                    return@runOnUiThread
+                }
+                latestRelease = release
+                val newer = UpdateChecker.isNewer(release.version, currentVersionName)
+                if (!newer) {
+                    if (manual) toast("已是最新版本（v$currentVersionName）")
+                    syncUpdateBounce()
+                    return@runOnUiThread
+                }
+                if (release.phoneAsset == null && release.bandAsset == null) {
+                    if (manual) toast("发现新版本 v${release.version}，但暂无可下载文件")
+                    syncUpdateBounce()
+                    return@runOnUiThread
+                }
+                if (manual) openUpdateSheet(release) else syncUpdateBounce()
+            }
+        }, "tiktik-update-check").start()
+    }
+
+    private fun syncUpdateBounce() {
+        val overlay = bouncyWordmark ?: return
+        val release = latestRelease
+        val should = currentTab == 0 &&
+            !updateAttentionStopped &&
+            release != null &&
+            release.version != ignoredUpdateVersion &&
+            UpdateChecker.isNewer(release.version, currentVersionName) &&
+            (release.phoneAsset != null || release.bandAsset != null)
+        overlay.setUpdateBouncing(should)
+    }
+
+    private fun onWordmarkTapped() {
+        val release = latestRelease ?: return
+        if (!UpdateChecker.isNewer(release.version, currentVersionName)) return
+        if (release.phoneAsset == null && release.bandAsset == null) return
+        updateAttentionStopped = true
+        bouncyWordmark?.setUpdateBouncing(false)
+        openUpdateSheet(release)
+    }
+
+    private fun openUpdateSheet(release: UpdateChecker.Release) {
+        if (updateSheet != null) return
+        if (updateSheetVersion != release.version) {
+            updateSheetVersion = release.version
+            phoneDownloadProgress = -1
+            phoneDownloadStatus = null
+            phoneDownloadFailed = false
+            bandDownloadProgress = -1
+            bandDownloadStatus = null
+            bandDownloadFailed = false
+            pendingApkInstall = false
+            if (updateDownloading == null) {
+                runCatching { File(File(cacheDir, "update"), "tiktik-update.apk").delete() }
+            }
+        }
+        updateAttentionStopped = true
+        bouncyWordmark?.setUpdateBouncing(false)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_bottom_sheet)
+        }
+        root.addView(sheetGrabber())
+        lateinit var dialog: Dialog
+        root.addView(sheetHeader(
+            "发现新版本",
+            "v${release.version} · 当前 v$currentVersionName"
+        ) { dialog.dismiss() })
+
+        val bodyScroll = MaxHeightScrollView(this).apply {
+            maxHeight = (resources.displayMetrics.heightPixels * 0.58f).toInt()
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), 0, dp(18), dp(12))
+        }
+
+        body.addView(updateSectionLabel("更新说明"))
+        val notesView = TextView(this).apply {
+            text = formatReleaseNotes(release.notes)
+            textSize = 13.5f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.textSecondary))
+            setLineSpacing(dp(3).toFloat(), 1f)
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_sheet_group)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        body.addView(notesView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        body.addView(updateSectionLabel("下载"))
+        val phoneAsset = release.phoneAsset
+        if (phoneAsset != null) {
+            val (row, refs) = buildUpdateRow(
+                title = "手机端 ${release.version}",
+                subtitle = "APK" + formatAssetSize(phoneAsset.size) + " · 允许安装未知应用后会调起系统安装"
+            ) { onPhoneDownloadButton() }
+            phoneRowRefs = refs
+            body.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        val bandAsset = release.bandAsset
+        if (bandAsset != null) {
+            val (row, refs) = buildUpdateRow(
+                title = bandAssetTitle(bandAsset),
+                subtitle = "rpk" + formatAssetSize(bandAsset.size) + " · 保存到 Downloads 后用 AstroBox 安装"
+            ) { onBandDownloadButton() }
+            bandRowRefs = refs
+            body.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) })
+        }
+        if (phoneAsset == null && bandAsset == null) {
+            body.addView(TextView(this).apply {
+                text = "这个版本没有可下载的安装包"
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.textSecondary))
+            })
+        }
+        bodyScroll.addView(body, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        root.addView(bodyScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(View(this@MainActivity).apply {
+                setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.sheetDivider))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+            val pad = LinearLayout(this@MainActivity).apply {
+                setPadding(dp(18), dp(12), dp(18), dp(18))
+            }
+            pad.addView(
+                sheetButton("忽略此版本", false) { ignoreUpdateVersion(release) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46))
+            )
+            addView(pad, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(footer, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        dialog = showBottomSheetDialog(root)
+        updateSheet = dialog
+        dialog.setOnDismissListener {
+            if (updateSheet === dialog) {
+                updateSheet = null
+                phoneRowRefs = null
+                bandRowRefs = null
+            }
+            syncUpdateBounce()
+        }
+        refreshUpdateSheet()
+    }
+
+    private fun updateSectionLabel(text: String): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 13f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = dp(14)
+            bottomMargin = dp(8)
+        }
+    }
+
+    private fun formatReleaseNotes(raw: String): String {
+        if (raw.isBlank()) return "暂无更新说明"
+        return raw
+            .replace(Regex("\\[([^\\]]+)\\]\\(([^)]+)\\)"), "$1（$2）")
+            .replace(Regex("(?m)^#{1,6}\\s*"), "")
+            .replace(Regex("(?m)^\\s*[-*]\\s+"), "• ")
+            .replace("**", "")
+            .trim()
+    }
+
+    private fun formatAssetSize(bytes: Long): String = when {
+        bytes <= 0 -> ""
+        bytes >= 1024L * 1024L -> String.format(Locale.US, " · %.1f MB", bytes / (1024.0 * 1024.0))
+        else -> " · ${(bytes + 1023) / 1024} KB"
+    }
+
+    private fun bandAssetTitle(asset: UpdateChecker.Asset): String {
+        val m = Regex("tiktik-band-(.+)\\.rpk$", RegexOption.IGNORE_CASE).find(asset.name)
+        return m?.groupValues?.getOrNull(1)?.let { "手环端 $it" } ?: "手环端 rpk"
+    }
+
+    private fun buildUpdateRow(
+        title: String,
+        subtitle: String,
+        onAction: () -> Unit
+    ): Pair<LinearLayout, UpdateRowRefs> {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_sheet_group)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        texts.addView(TextView(this).apply {
+            text = title
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text))
+        })
+        texts.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 11.5f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.textSecondary))
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(2) })
+        top.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val button = TextView(this).apply {
+            text = "下载"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.onPrimary))
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.btn_primary)
+            setPadding(dp(14), 0, dp(14), 0)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onAction() }
+        }
+        top.addView(button, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            dp(36)
+        ).apply { leftMargin = dp(10) })
+        card.addView(top, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = false
+            max = 100
+            progressTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this@MainActivity, R.color.text)
+            )
+            backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this@MainActivity, R.color.cardStroke)
+            )
+            visibility = View.GONE
+        }
+        card.addView(progress, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(6)
+        ).apply { topMargin = dp(10) })
+
+        val status = TextView(this).apply {
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.textSecondary))
+            visibility = View.GONE
+        }
+        card.addView(status, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(6) })
+        return card to UpdateRowRefs(button, progress, status)
+    }
+
+    private fun onPhoneDownloadButton() {
+        if (phoneDownloadProgress >= 100 && !phoneDownloadFailed) {
+            tryInstallApk()
+        } else if (updateDownloading == null) {
+            startUpdateDownload("phone")
+        } else {
+            toast("正在下载其他文件，请稍候")
+        }
+    }
+
+    private fun onBandDownloadButton() {
+        if (bandDownloadProgress >= 100 && !bandDownloadFailed) return
+        if (updateDownloading == null) {
+            startUpdateDownload("band")
+        } else {
+            toast("正在下载其他文件，请稍候")
+        }
+    }
+
+    private fun refreshUpdateSheet() {
+        phoneRowRefs?.let { r ->
+            val p = phoneDownloadProgress
+            val active = updateDownloading == "phone" && p in 0..99
+            when {
+                active -> {
+                    r.button.text = "下载中"
+                    r.button.isEnabled = false
+                    r.button.alpha = 0.55f
+                    r.progress.visibility = View.VISIBLE
+                    r.progress.progress = p.coerceAtLeast(0)
+                    r.status.visibility = View.VISIBLE
+                    r.status.text = phoneDownloadStatus ?: "下载中 $p%"
+                }
+                p >= 100 && !phoneDownloadFailed -> {
+                    r.button.text = "安装"
+                    r.button.isEnabled = updateDownloading == null
+                    r.button.alpha = if (r.button.isEnabled) 1f else 0.55f
+                    r.progress.visibility = View.GONE
+                    r.status.visibility = View.VISIBLE
+                    r.status.text = phoneDownloadStatus ?: "下载完成"
+                }
+                phoneDownloadFailed -> {
+                    r.button.text = "重试"
+                    r.button.isEnabled = updateDownloading == null
+                    r.button.alpha = if (r.button.isEnabled) 1f else 0.55f
+                    r.progress.visibility = View.GONE
+                    r.status.visibility = View.VISIBLE
+                    r.status.text = phoneDownloadStatus ?: "下载失败"
+                }
+                else -> {
+                    r.button.text = "下载"
+                    r.button.isEnabled = updateDownloading == null
+                    r.button.alpha = if (r.button.isEnabled) 1f else 0.55f
+                    r.progress.visibility = View.GONE
+                    r.status.visibility = if (phoneDownloadStatus.isNullOrBlank()) View.GONE else View.VISIBLE
+                    if (!phoneDownloadStatus.isNullOrBlank()) r.status.text = phoneDownloadStatus
+                }
+            }
+        }
+        bandRowRefs?.let { r ->
+            val p = bandDownloadProgress
+            val active = updateDownloading == "band" && p in 0..99
+            when {
+                active -> {
+                    r.button.text = "下载中"
+                    r.button.isEnabled = false
+                    r.button.alpha = 0.55f
+                    r.progress.visibility = View.VISIBLE
+                    r.progress.progress = p.coerceAtLeast(0)
+                    r.status.visibility = View.VISIBLE
+                    r.status.text = bandDownloadStatus ?: "下载中 $p%"
+                }
+                p >= 100 && !bandDownloadFailed -> {
+                    r.button.text = "已完成"
+                    r.button.isEnabled = false
+                    r.button.alpha = 0.55f
+                    r.progress.visibility = View.GONE
+                    r.status.visibility = View.VISIBLE
+                    r.status.text = bandDownloadStatus ?: "已保存到 Downloads，请用 AstroBox 安装"
+                }
+                bandDownloadFailed -> {
+                    r.button.text = "重试"
+                    r.button.isEnabled = updateDownloading == null
+                    r.button.alpha = if (r.button.isEnabled) 1f else 0.55f
+                    r.progress.visibility = View.GONE
+                    r.status.visibility = View.VISIBLE
+                    r.status.text = bandDownloadStatus ?: "下载失败"
+                }
+                else -> {
+                    r.button.text = "下载"
+                    r.button.isEnabled = updateDownloading == null
+                    r.button.alpha = if (r.button.isEnabled) 1f else 0.55f
+                    r.progress.visibility = View.GONE
+                    r.status.visibility = if (bandDownloadStatus.isNullOrBlank()) View.GONE else View.VISIBLE
+                    if (!bandDownloadStatus.isNullOrBlank()) r.status.text = bandDownloadStatus
+                }
+            }
+        }
+    }
+
+    private fun startUpdateDownload(kind: String) {
+        val release = latestRelease ?: return
+        val asset = if (kind == "phone") release.phoneAsset else release.bandAsset
+        if (asset == null) {
+            toast("该安装包暂未发布")
+            return
+        }
+        if (updateDownloading != null) {
+            toast("正在下载其他文件，请稍候")
+            return
+        }
+        if (kind == "band" && Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingBandDownload = true
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                REQ_WRITE_STORAGE
+            )
+            return
+        }
+        updateDownloading = kind
+        if (kind == "phone") {
+            phoneDownloadProgress = 0
+            phoneDownloadStatus = "准备下载…"
+            phoneDownloadFailed = false
+        } else {
+            bandDownloadProgress = 0
+            bandDownloadStatus = "准备下载…"
+            bandDownloadFailed = false
+        }
+        refreshUpdateSheet()
+        Thread({
+            val dir = File(cacheDir, "update").apply { mkdirs() }
+            val dest = File(dir, if (kind == "phone") "tiktik-update.apk" else asset.name)
+            var error: String? = null
+            try {
+                UpdateChecker.download(asset.url, dest, asset.size) { pct ->
+                    val capped = pct.coerceAtMost(99)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (kind == "phone") {
+                            if (phoneDownloadFailed) return@runOnUiThread
+                            phoneDownloadProgress = capped
+                            phoneDownloadStatus = "下载中 $pct%"
+                        } else {
+                            if (bandDownloadFailed) return@runOnUiThread
+                            bandDownloadProgress = capped
+                            bandDownloadStatus = "下载中 $pct%"
+                        }
+                        refreshUpdateSheet()
+                    }
+                }
+                if (kind == "band") saveBandRpkToDownloads(dest, asset.name)
+            } catch (e: Throwable) {
+                error = e.message ?: "网络错误"
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (updateDownloading == kind) updateDownloading = null
+                if (error != null) {
+                    if (kind == "phone") {
+                        phoneDownloadProgress = -1
+                        phoneDownloadStatus = "下载失败：$error"
+                        phoneDownloadFailed = true
+                    } else {
+                        bandDownloadProgress = -1
+                        bandDownloadStatus = "下载失败：$error"
+                        bandDownloadFailed = true
+                    }
+                    refreshUpdateSheet()
+                } else if (kind == "phone") {
+                    phoneDownloadProgress = 100
+                    phoneDownloadStatus = "下载完成"
+                    phoneDownloadFailed = false
+                    refreshUpdateSheet()
+                    tryInstallApk()
+                } else {
+                    bandDownloadProgress = 100
+                    bandDownloadStatus = "已保存到 Downloads 目录，请用 AstroBox 安装"
+                    bandDownloadFailed = false
+                    refreshUpdateSheet()
+                    toast("rpk 已保存到 Downloads，请用 AstroBox 安装")
+                }
+            }
+        }, "tiktik-update-download-$kind").start()
+    }
+
+    private fun saveBandRpkToDownloads(src: File, name: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("无法写入 Downloads 目录")
+            try {
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    src.inputStream().use { it.copyTo(out) }
+                } ?: throw IOException("无法写入 Downloads 目录")
+                values.clear()
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                contentResolver.update(uri, values, null, null)
+            } catch (e: Throwable) {
+                runCatching { contentResolver.delete(uri, null, null) }
+                throw e
+            }
+        } else {
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            if (!dir.exists()) dir.mkdirs()
+            src.copyTo(File(dir, name), overwrite = true)
+        }
+        runCatching { src.delete() }
+    }
+
+    private fun tryInstallApk() {
+        val apk = File(File(cacheDir, "update"), "tiktik-update.apk")
+        if (!apk.exists() || apk.length() <= 0) {
+            phoneDownloadProgress = -1
+            phoneDownloadStatus = "安装包不存在，请重新下载"
+            phoneDownloadFailed = true
+            refreshUpdateSheet()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            pendingApkInstall = true
+            phoneDownloadStatus = "请允许 tiktik 安装未知应用，返回后自动继续"
+            refreshUpdateSheet()
+            toast("请允许 tiktik 安装未知应用")
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            runCatching { startActivity(intent) }.onFailure {
+                runCatching { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)) }
+                    .onFailure { toast("无法打开安装授权设置") }
+            }
+            return
+        }
+        pendingApkInstall = false
+        phoneDownloadStatus = "正在打开系统安装界面…"
+        refreshUpdateSheet()
+        runCatching {
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                apk
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }.onFailure { e ->
+            phoneDownloadStatus = "打开安装界面失败：${e.message}"
+            refreshUpdateSheet()
+        }
+    }
+
+    private fun handlePendingApkInstallOnResume() {
+        if (!pendingApkInstall) return
+        val can = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            packageManager.canRequestPackageInstalls()
+        if (can) {
+            pendingApkInstall = false
+            tryInstallApk()
+        } else {
+            pendingApkInstall = false
+            phoneDownloadStatus = "下载完成，点「安装」并允许安装未知应用"
+            refreshUpdateSheet()
+        }
+    }
+
+    private fun ignoreUpdateVersion(release: UpdateChecker.Release) {
+        ignoredUpdateVersion = release.version
+        getSharedPreferences("tickoff", MODE_PRIVATE).edit()
+            .putString(PREF_UPDATE_IGNORED_VERSION, release.version)
+            .apply()
+        updateAttentionStopped = true
+        bouncyWordmark?.setUpdateBouncing(false)
+        updateSheet?.dismiss()
+        toast("已忽略此版本 v${release.version}")
     }
 
     /**

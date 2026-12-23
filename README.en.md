@@ -6,7 +6,7 @@
 
 [中文说明](README.md) · [Download latest release](https://github.com/Janlynzeng/tiktik/releases/latest)
 
-Current version: **Phone 0.5.36** / **Band 0.4.371**
+Current version: **Phone 0.5.37** / **Band 0.4.371**
 
 tiktik is a daily habit reminder: configure habits and reminder times on your Android phone, and get reminded on time. Paired with the tiktik quick app on a Xiaomi wearable, reminders are synced to your wrist, vibrate directly on the watch face, and support Done / Snooze / Skip, a habit library, watch-face customization, and queued reminders.
 
@@ -20,7 +20,8 @@ tiktik is a daily habit reminder: configure habits and reminder times on your An
 - Stats: check-in calendar plus per-habit metrics (current streak / total completed / longest streak).
 - Permissions & sync: in-app checks for phone and band permissions, config version and delivery status, manual sync.
 - 4 tabs: Status / Habits / Stats / Settings. The tiktik wordmark on the Status page is draggable with a bouncy spring-back animation.
-- No account required; habit data stays on the device. The anonymous install-counter endpoint in this build is still a placeholder, so no network request is sent.
+- In-app updates: checks GitHub Releases for a new version on launch; when one is available the tiktik wordmark on the Status page bounces like an alarm, and tapping it opens a bottom-sheet with release notes and download options for the phone APK (system installer) and band rpk (saved to Downloads for AstroBox). Supports "Ignore this version" and a manual "Check for updates" entry at the bottom of Settings.
+- No account required; habit data stays on the device. Update checks access the GitHub Releases API; the built-in anonymous install-counter endpoint is still a placeholder and sends no install-statistics requests.
 
 **Band app (Xiaomi Vela quick app)**
 - Watch face: time / date, current reminder (plus up to 3 queued reminders and a "more" list), customizable font / size / line spacing / date position / band color.
@@ -41,7 +42,7 @@ Download from **[Releases](https://github.com/Janlynzeng/tiktik/releases/latest)
 
 | File | Description |
 | --- | --- |
-| `tiktik-phone-0.5.36.apk` | Android phone app (Android 8.0+) |
+| `tiktik-phone-0.5.37.apk` | Android phone app (Android 8.0+) |
 | `tiktik-band-0.4.371.rpk` | Xiaomi Vela quick app for the band |
 
 ### Phone app

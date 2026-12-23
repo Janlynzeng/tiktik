@@ -1179,6 +1179,24 @@
                             android:text="tiktik · 0.5.33"
                             android:textColor="@color/textTertiary"
                             android:textSize="11sp" />
+
+                        <!-- 0.5.37：设置页手动检查更新入口 -->
+                        <TextView
+                            android:id="@+id/tvCheckUpdate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="4dp"
+                            android:background="?android:attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingLeft="12dp"
+                            android:paddingTop="6dp"
+                            android:paddingRight="12dp"
+                            android:paddingBottom="6dp"
+                            android:text="检查更新"
+                            android:textColor="@color/textSecondary"
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </ScrollView>
             </LinearLayout>

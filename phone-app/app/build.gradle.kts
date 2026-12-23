@@ -11,8 +11,8 @@ android {
         applicationId = "com.tickoff.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 142
-        versionName = "0.5.36"
+        versionCode = 143
+        versionName = "0.5.37"
     }
 
     // 签名密钥不随仓库分发：
